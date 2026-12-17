@@ -87,6 +87,55 @@ pandoc paper.md --lua-filter quarto-authors.lua --filter pandoc-crossref --citep
 - `--filter pandoc-crossref` must come before `--citeproc`, so cross-references are numbered before citations are processed.
 - If the front matter names the bibliography (`bibliography: references.bib`), Pandoc finds it without `--bibliography`.
 
+## Scientific boxes in Pandoc and Quarto
+
+Pandoc and Quarto keep a [scientific box](markdown.md#scientific-boxes)'s content without any help, but they don't number boxes or frame them, and they treat `@box:x` as a missing citation. The filter {download}`scientific-box.lua <_static/scientific-box.lua>` does what the preview does: it numbers the boxes, resolves the references and draws the frame in each format. For HTML, also use {download}`scientific-box.css <_static/scientific-box.css>`. To try them, download the example {download}`scientific-box-example.md <_static/scientific-box-example.md>` and its {download}`bibliography <_static/scientific-box-example.bib>`.
+
+**With Pandoc**, put the filter before `--citeproc`, with the other filters:
+
+```bash
+pandoc paper.md --lua-filter quarto-authors.lua --lua-filter scientific-box.lua \
+  --filter pandoc-crossref --citeproc -s --css scientific-box.css --embed-resources -o paper.html
+pandoc paper.md --lua-filter quarto-authors.lua --lua-filter scientific-box.lua \
+  --filter pandoc-crossref --citeproc -o paper.pdf      # needs TeX
+pandoc paper.md --lua-filter quarto-authors.lua --lua-filter scientific-box.lua \
+  --filter pandoc-crossref --citeproc -o paper.docx
+```
+
+**With Quarto**, name the filter (and, for HTML, the CSS) in the front matter:
+
+```yaml
+filters:
+  - scientific-box.lua
+format:
+  html:
+    css: scientific-box.css
+```
+
+What each format gets:
+
+| Output | The box |
+| --- | --- |
+| HTML | The div, with its id and class, styled by `scientific-box.css`: a thin frame, and code that wraps. |
+| LaTeX and PDF | A `tcolorbox` that breaks across pages. Code blocks in a box become `fvextra` `Verbatim` blocks that wrap long lines, marking each break with a small arrow. The filter adds both packages to the LaTeX header. |
+| Word | A bordered table with one cell, holding the box's own paragraphs, lists and code, so it stays editable and can run across pages. No reference document is needed. |
+| Typst (Quarto) | A bordered `#block` that breaks across pages. |
+| Other formats, such as JATS | The div, numbered, with its content intact. |
+
+In every format, "Box N." goes before each numbered box's title, and `@box:x` becomes a linked "Box N", as in the preview. In a group with real citations, the box goes into the citation's text, so `[@box:x; @Smith2020]` gives "(Box 1; Smith 2020)". The filter prints a warning for duplicate labels, wrongly numbered titles and references to boxes that don't exist.
+
+- **Order.** Run the filter before `--citeproc`. After it, citeproc has already printed mixed groups such as `[@box:x; @Smith2020]` as missing citations. Before or after `--filter pandoc-crossref` both work.
+- **Without the filter**, nothing is lost: the content of every box is kept, unframed. Only the references show as missing citations, such as `(box:x?)`.
+- **LaTeX limits.** A `tcolorbox` can't hold a Pandoc table (`longtable`), so keep tables out of boxes in papers bound for LaTeX. In a two-column layout, a box fits a column: a full-width box that runs across pages needs the journal template's support. Some journal templates restrict packages; the filter needs `tcolorbox` (with its `breakable` and `skins` libraries) and `fvextra`.
+- **Typst.** Quarto's Typst template justifies text, so long code lines in a box can show wide gaps between words.
+
+**Tested** on the example above:
+
+- Pandoc 3.13 with pandoc-crossref 0.3.26 and Pandoc 3.8.3, to HTML, PDF (pdfLaTeX from TeX Live 2021) and Word.
+- Quarto 1.11.9 to HTML, and Quarto 1.9.38 to Word, PDF and Typst.
+
+Every line of the long extract was in each PDF, and in the Word file the extract was identical to the source. The Word files were checked through their XML and by converting them back with Pandoc, not opened in Word or LibreOffice.
+
 ## Citation styles
 
 Both tools format citations with a CSL style. Name it in the front matter, or with `--csl` in Pandoc:

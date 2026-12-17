@@ -187,6 +187,14 @@ a { color:#087eb5 }
 .relative-link { color:#087eb5; border-bottom:1px dotted #087eb5; cursor:help }
 .missing-image { display:block; margin:18px auto; padding:18px; border:1px dashed #cbd7df; border-radius:9px; color:#6f818e; font:12px/1.5 Inter,system-ui,sans-serif; text-align:center }
 .div-fence { height:0; margin:0 }
+/* Scientific boxes (issue #49): a thin neutral frame, compact text, and
+   code that keeps its spacing but wraps instead of scrolling. */
+.preview .scientific-box { border:1px solid #8b9aa5; border-radius:4px; padding:12px 16px; margin:20px 0 }
+.preview .scientific-box > :first-child { margin-top:0 }
+.preview .scientific-box > :last-child { margin-bottom:0 }
+.preview .scientific-box p, .preview .scientific-box li { font-size:.95em }
+.preview .scientific-box pre { font-size:.85em; padding:10px 12px; white-space:pre-wrap; overflow-wrap:anywhere; overflow:visible }
+.preview .scientific-box .box-caption { margin-bottom:8px }
 .front-matter { font:12px/1.6 ui-monospace,monospace; color:#5c7180; background:#f6fafc; border:1px solid #e4ecf1; border-radius:8px; padding:10px 13px; white-space:pre-wrap; margin:0 0 18px }
 .preview hr { border:0; border-top:1px solid var(--line); margin:26px 0 }
 /* Title block from the YAML metadata (issue #36). */
@@ -288,6 +296,10 @@ td .block-editor { margin:0 }
   .preview h1, .preview h2, .preview h3 { break-after:avoid }
   .preview figure, .preview img, .preview tr, .preview pre, .preview blockquote, .equation, .math.display { break-inside:avoid }
   .preview pre { white-space:pre-wrap; overflow:visible }
+  /* A long box, and long code in it, may run on to the next page. */
+  .preview .scientific-box, .preview .scientific-box pre { break-inside:auto }
+  .preview .scientific-box { border-color:#666 }
+  .preview .scientific-box pre { background:none; border-left:2px solid #ccc; border-radius:0 }
   .math.display { overflow:visible }
   .relative-link { border-bottom:0 }
   .preview th { print-color-adjust:exact; -webkit-print-color-adjust:exact }
@@ -359,6 +371,7 @@ td .block-editor { margin:0 }
       <button class="button icon" data-prefix="> " title="Quote" aria-label="Quote">❞</button>
       <button class="button icon" data-wrap="`" title="Code" aria-label="Code">&lt;/&gt;</button>
       <button class="button icon" id="linkBtn" title="Insert link" aria-label="Insert link">↗</button>
+      <button class="button icon" id="boxBtn" title="Insert a numbered box around the selection" aria-label="Insert box">▢</button>
       <span class="toolbar-label">MARKDOWN</span>
       <span class="spacer"></span>
       <button class="button small sync-toggle" id="syncBtn" aria-pressed="false" title="Keep the source and preview scrolled together. Double-click either pane to align them once.">⇅ Sync scroll</button>
@@ -1437,10 +1450,10 @@ function parseCitationItems(content) {
 }
 
 // Cross-reference labels: pandoc-crossref's fig:, tbl:, eq: and sec:, and
-// Quarto's fig-, tbl-, eq- and sec- (issue #45). "@Fig:x" capitalises the
-// prefix. These are cross-references, never citations: Quarto too treats
+// Quarto's fig-, tbl-, eq- and sec- (issue #45), and ManuMD's box: for
+// scientific boxes (issue #49). "@Fig:x" capitalises the prefix. These are cross-references, never citations: Quarto too treats
 // any key with one of its prefixes as a cross-reference.
-const XREF_KEY = /^(fig|tbl|eq|sec)[:-]/i;
+const XREF_KEY = /^(fig|tbl|eq|sec)[:-]|^box:/i;
 const XREF_LABEL = kind => new RegExp(`^${kind}[:-]`);
 // The kind (fig, tbl, eq, sec) and style of a label: 'quarto' for fig-x,
 // 'crossref' (pandoc-crossref) for fig:x.
@@ -1566,7 +1579,7 @@ function renderInline(text, cited) {
   });
 
   // Cross-references in the text, without brackets: @fig:1, @Fig:1, @fig-1.
-  t = t.replace(/(^|[^\w@])(-?)@((?:fig|tbl|eq|sec|Fig|Tbl|Eq|Sec)[:-][\w:.#$%&+?<>~/-]*\w)/g, (m, before, suppress, key) => before + hold(crossrefHtml([{ key, suppress: !!suppress }]), m.slice(before.length)));
+  t = t.replace(/(^|[^\w@])(-?)@((?:(?:fig|tbl|eq|sec|Fig|Tbl|Eq|Sec)[:-]|[Bb]ox:)[\w:.#$%&+?<>~/-]*\w)/g, (m, before, suppress, key) => before + hold(crossrefHtml([{ key, suppress: !!suppress }]), m.slice(before.length)));
 
   // Tokens can nest (math or code inside a link label), so restore until none remain.
   let html = renderEmphasis(esc(t));
@@ -1722,6 +1735,9 @@ function renderMarkdown(md, cited, top = true) {
   let list = null; // 'ul' | 'ol'
   let quote = [], quoteLine = 0;
   let caption = null; // a table caption waiting for its table
+  // Open fenced divs, innermost last: { box, at } where at is the box's
+  // position in html, so a box left open can be marked (issue #49).
+  const divs = [];
   let i = 0;
 
   const flushPara = () => {
@@ -1801,12 +1817,31 @@ function renderMarkdown(md, cited, top = true) {
     // contents render as usual. A div with the id refs marks where the
     // reference list goes, as it does in Pandoc. The empty marker keeps the
     // fence line out of the block before it when editing in the preview.
+    // As in Pandoc, a fence with attributes opens a div and a bare fence
+    // closes the innermost one. A div with the class scientific-box is a box
+    // (issue #49): its blocks go inside an <aside>, numbered later by
+    // numberCrossrefs. A ::: in a code block is never a fence: code blocks
+    // are read whole above.
     const div = line.match(/^\s*:{3,}(.*)$/);
     if (div) {
       flushAll();
+      const attrs = div[1].replace(/:+\s*$/, '').trim();
+      if (!attrs) {
+        const closing = divs.pop();
+        if (closing && closing.box) html += '</aside>';
+        html += `<div class="div-fence"${at(i)}></div>`;
+        continue;
+      }
       html += `<div class="div-fence"${at(i)}></div>`;
       if (top && /(^|[\s{])#refs(?=[\s}]|$)/.test(div[1])) html += '<div class="refs-here"></div>';
       if (top && /(^|[\s{])#credit(?=[\s}]|$)/.test(div[1])) html += '<div class="credit-here"></div>';
+      const a = divAttributes(attrs);
+      const box = a.classes.includes('scientific-box');
+      divs.push({ box, at: html.length });
+      if (box) {
+        const label = a.id && /^box:/.test(a.id) ? a.id : '';
+        html += `<aside class="scientific-box"${a.id ? ` data-anchor="${esc(slug(a.id))}"` : ''}${label ? ` data-label="${esc(label)}"` : ''}${a.unnumbered ? ' data-unnumbered="1"' : ''}>`;
+      }
       continue;
     }
 
@@ -1895,8 +1930,35 @@ function renderMarkdown(md, cited, top = true) {
     para.push(line.trim());
   }
   flushAll();
+  // A box never closed runs to the end, and is marked so the status bar
+  // can say so (Pandoc would not read it as a div at all).
+  while (divs.length) {
+    const open = divs.pop();
+    if (!open.box) continue;
+    html = html.slice(0, open.at) + html.slice(open.at).replace('<aside class="scientific-box"', '<aside class="scientific-box" data-unclosed="1"') + '</aside>';
+  }
   if (byline) html = byline.html + html; // its heading was not rendered as one (e.g. in a quote)
   return html;
+}
+
+// A fenced div's attributes, as Pandoc reads them: {#id .class key=value}
+// or a single class name (::: Warning). "-" or .unnumbered turns numbering
+// off.
+function divAttributes(text) {
+  const out = { id: '', classes: [], unnumbered: false };
+  const brace = text.match(/^\{([^{}]*)\}$/);
+  if (!brace) {
+    if (/^[^\s{}]+$/.test(text)) out.classes.push(text);
+    return out;
+  }
+  for (const [token] of brace[1].matchAll(/[^\s"'=]+=(?:"[^"]*"|'[^']*'|\S*)|\S+/g)) {
+    if (token.includes('=')) continue;
+    if (token === '-') out.unnumbered = true;
+    else if (token.startsWith('#') && !out.id) out.id = token.slice(1);
+    else if (token.startsWith('.')) out.classes.push(token.slice(1));
+  }
+  if (out.classes.includes('unnumbered')) out.unnumbered = true;
+  return out;
 }
 
 // ---------------------------------------------------------------------------
@@ -2238,7 +2300,7 @@ function updatePreview() {
   }
   if (anonymised) html = ANON_BANNER + html;
   preview.innerHTML = html;
-  const { missing: missingRefs, mixed: mixedRefs } = numberCrossrefs(text);
+  const { missing: missingRefs, mixed: mixedRefs, boxWarnings } = numberCrossrefs(text);
   // Neither Quarto nor pandoc-crossref reads the other's labels (issue #45).
   const MIXED_REFS = 'Both Quarto (fig-x) and pandoc-crossref (fig:x) labels are used; Quarto and Pandoc each number only one style';
   invalidateScrollMap();
@@ -2253,14 +2315,15 @@ function updatePreview() {
   $('charCount').textContent = `${source.value.length} characters`;
   const citeStatus = $('citeStatus');
   const metaWarnings = [...preview.querySelectorAll('.ms-warnings li')].map(li => li.textContent);
-  citeStatus.className = missing.length || missingRefs.length || mixedRefs || metaWarnings.length ? 'status-warn' : '';
+  citeStatus.className = missing.length || missingRefs.length || mixedRefs || boxWarnings.length || metaWarnings.length ? 'status-warn' : '';
   citeStatus.textContent = [
     missing.length ? `${missing.length} citation key${missing.length === 1 ? '' : 's'} not in bibliography` : '',
     missingRefs.length ? `${missingRefs.length} cross-reference${missingRefs.length === 1 ? '' : 's'} not found` : '',
     mixedRefs ? 'mixed cross-reference styles' : '',
+    boxWarnings.length ? `${boxWarnings.length} box warning${boxWarnings.length === 1 ? '' : 's'}` : '',
     metaWarnings.length ? `${metaWarnings.length} metadata warning${metaWarnings.length === 1 ? '' : 's'}` : ''
   ].filter(Boolean).join(' · ');
-  citeStatus.title = [...missing, ...missingRefs, ...(mixedRefs ? [MIXED_REFS] : []), ...metaWarnings].join(', ');
+  citeStatus.title = [...missing, ...missingRefs, ...(mixedRefs ? [MIXED_REFS] : []), ...boxWarnings, ...metaWarnings].join(', ');
 }
 
 // pandoc-crossref settings from the front matter, with its defaults. A
@@ -2345,9 +2408,49 @@ function numberCrossrefs(md) {
     else if (quarto) el.querySelector('.xref-title').textContent = `${opts.quarto[kind].title}\u00a0${n}${opts.quarto.delim} `;
     else el.querySelector('.xref-title').textContent = `${opts[kind].title} ${n}${opts.delim} `;
   }
+  // Scientific boxes (issue #49): a box with a box: label is numbered in
+  // document order, on its own counter. The number goes before the bold
+  // title that starts the box, or on a line of its own, unless the title
+  // already says "Box N".
+  const boxWarnings = [];
+  let boxes = 0;
+  for (const box of preview.querySelectorAll('aside.scientific-box')) {
+    const label = box.dataset.label;
+    if (box.dataset.unclosed) boxWarnings.push(`The box ${label || ''} is not closed with a ::: line, so it runs to the end`.replace('  ', ' '));
+    if (!label || box.dataset.unnumbered) continue;
+    const n = ++boxes;
+    if (numbers.has(label)) boxWarnings.push(`Two boxes have the label ${label}; references go to the first`);
+    else numbers.set(label, String(n));
+    const first = box.firstElementChild;
+    const title = first && first.tagName === 'P' && first.firstChild && first.firstChild.nodeName === 'STRONG' ? first.firstChild : null;
+    const manual = title && title.textContent.match(/^Box\s+(\d+|[ivxlc]+|[a-z])[.:]?(?=\s|$)/i);
+    if (manual) {
+      if (manual[1] !== String(n)) boxWarnings.push(`The box ${label} is titled "Box ${manual[1]}" but is Box ${n}`);
+      continue;
+    }
+    const number = document.createElement('strong');
+    number.className = 'box-number';
+    number.textContent = `Box ${n}.`;
+    if (title) first.prepend(number, ' ');
+    else {
+      const line = document.createElement('p');
+      line.className = 'box-caption';
+      line.append(number);
+      box.prepend(line);
+    }
+  }
+
   // Sections are numbered by their place among the headings, as in 2.1.
+  // A heading in a box, at any depth of nesting, is still a section, as it
+  // is in Pandoc; one in a block quote is not.
+  const inBoxesOnly = h => {
+    for (let el = h.parentElement; el !== preview; el = el.parentElement) {
+      if (!el || !el.matches('aside.scientific-box')) return false;
+    }
+    return true;
+  };
   const levels = [];
-  for (const h of preview.querySelectorAll(':scope > h1, :scope > h2, :scope > h3, :scope > h4, :scope > h5, :scope > h6')) {
+  for (const h of [...preview.querySelectorAll('h1, h2, h3, h4, h5, h6')].filter(inBoxesOnly)) {
     if (h.dataset.unnumbered) continue;
     const level = +h.tagName[1];
     levels.length = level;
@@ -2375,17 +2478,18 @@ function numberCrossrefs(md) {
       const suppress = raw.startsWith('-'), key = raw.replace(/^-/, '');
       const label = key.replace(XREF_KEY, k => k.toLowerCase());
       const kind = xrefKind(label), style = xrefStyle(label), cap = /^[A-Z]/.test(key);
-      styles.add(style);
+      if (kind !== 'box') styles.add(style);
       const last = runs[runs.length - 1];
-      if (style === 'crossref' && last && last.style === style && last.kind === kind && last.suppress === suppress && last.cap === cap) last.labels.push(label);
+      if (style === 'crossref' && kind !== 'box' && last && last.style === style && last.kind === kind && last.suppress === suppress && last.cap === cap) last.labels.push(label);
       else runs.push({ kind, style, suppress, cap, labels: [label] });
     }
     const parts = [];
     for (const run of runs) {
       if (parts.length) parts.push(', ');
-      if (run.style === 'quarto') {
+      // Quarto's references and boxes: each reference has its own prefix.
+      if (run.style === 'quarto' || run.kind === 'box') {
         const n = numbers.get(run.labels[0]);
-        let prefix = run.suppress ? '' : opts.quarto[run.kind].prefix;
+        let prefix = run.suppress ? '' : run.kind === 'box' ? 'Box' : opts.quarto[run.kind].prefix;
         if (run.cap) prefix = prefix.replace(/^\S/, c => c.toUpperCase());
         if (prefix && n) parts.push(prefix + '\u00a0');
         if (n) parts.push(link(run.labels[0], n));
@@ -2424,13 +2528,13 @@ function numberCrossrefs(md) {
     }
     el.replaceChildren(...parts);
   }
-  return { missing: [...new Set(missing)], mixed: styles.size > 1 };
+  return { missing: [...new Set(missing)], mixed: styles.size > 1, boxWarnings };
 }
 
 function missingXref(label) {
   const span = document.createElement('span');
   span.className = 'cite-missing';
-  span.title = 'No figure, table, equation or section has this label';
+  span.title = 'No figure, table, equation, section or numbered box has this label';
   span.textContent = `¿${label}?`;
   return span;
 }
@@ -2650,6 +2754,25 @@ function wrapSelection(marker, placeholder) {
   source.setSelectionRange(a + marker.length, a + marker.length + sel.length);
   changed();
   source.focus();
+}
+
+// Insert box (issue #49): wraps the selected lines, or a placeholder, in a
+// numbered scientific box with a new box: label and a title to replace.
+// It goes through replaceSourceText, so it can be undone.
+function insertBox() {
+  const v = source.value, a = source.selectionStart, b = source.selectionEnd;
+  let n = 1;
+  while (v.includes(`#box:box${n}`)) n++;
+  const body = v.slice(a, b).replace(/^\n+|\s+$/g, '') || 'Box text.';
+  const head = v.slice(0, a), tail = v.slice(b);
+  const pre = !head || head.endsWith('\n\n') ? '' : head.endsWith('\n') ? '\n' : '\n\n';
+  const post = tail.startsWith('\n\n') ? '' : tail.startsWith('\n') || !tail ? '\n' : '\n\n';
+  const opening = `::: {#box:box${n} .scientific-box}\n\n`;
+  const title = 'Box title.';
+  replaceSourceText(head + pre + opening + `**${title}**\n\n${body}\n\n:::` + post + tail);
+  const at = head.length + pre.length + opening.length + 2;
+  source.focus();
+  source.setSelectionRange(at, at + title.length);
 }
 
 function citationPicker() {
@@ -3906,6 +4029,7 @@ $('linkBtn').onclick = () => {
   insertText(`[${label}](${url})`);
 };
 document.querySelectorAll('[data-wrap]').forEach(b => b.onclick = () => wrapSelection(b.dataset.wrap, 'text'));
+$('boxBtn').onclick = insertBox;
 document.querySelectorAll('[data-prefix]').forEach(b => b.onclick = () => {
   const lineStart = source.value.lastIndexOf('\n', source.selectionStart - 1) + 1;
   source.setRangeText(b.dataset.prefix, lineStart, lineStart, 'end');

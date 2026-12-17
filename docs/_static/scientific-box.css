@@ -1,0 +1,31 @@
+/* scientific-box.css: styles for scientific boxes in HTML made by Pandoc or
+   Quarto, matching ManuMD's preview. Version 1.0.0, from ManuMD
+   (https://github.com/linsalrob/manumd, issue #49). MIT licence. */
+.scientific-box {
+  border: 1px solid #8b9aa5;
+  border-radius: 4px;
+  padding: 0.8em 1em;
+  margin: 1.5em 0;
+}
+.scientific-box > :first-child { margin-top: 0; }
+.scientific-box > :last-child { margin-bottom: 0; }
+/* Code keeps its spacing but wraps instead of scrolling. */
+.scientific-box pre,
+.scientific-box div.sourceCode {
+  font-size: 0.85em;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overflow: visible;
+}
+/* Themes such as Quarto's reset wrapping on code and its highlighted
+   spans, so it is set on them too. */
+.scientific-box pre code,
+.scientific-box pre code span {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+@media print {
+  .scientific-box,
+  .scientific-box pre { break-inside: auto; }
+}
