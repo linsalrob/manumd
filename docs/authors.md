@@ -155,6 +155,21 @@ If the manuscript has no front matter, Apply adds it at the top. The change show
 
 Affiliations written in place inside an author's entry, a name written in a form the dialog can't edit, and roles other than the CRediT ones are shown but not edited in the dialog; edit them in the Markdown.
 
+## Anonymised view for double-blind review
+
+For a double-blind submission, click **◌ Anonymise** under Quick actions (or **Anonymise** under Manuscript tools in the right-hand panel). The preview, and a PDF exported from it, then keep the title but leave out:
+
+- the authors, affiliations, ORCID iDs and email addresses;
+- the corresponding-author, equal-contribution, deceased and author notes;
+- the author-contributions statement;
+- the YAML front matter, including front matter shown as text.
+
+A yellow banner at the top of the preview says the view is anonymised; it is not printed. The PDF's suggested file name ends in `-anonymised`. Click **Show authors** in the banner, or the button again, to return to the normal view. Metadata warnings are still counted in the status bar, but not listed, since they name the authors.
+
+Anonymising changes only what ManuMD shows. The Markdown is not changed, so the draft, a downloaded file and a commit to GitHub all keep the authors. The setting lasts until you close the tab, including after a reload.
+
+ManuMD hides only the metadata in the front matter. **The manuscript itself can still identify you:** check the acknowledgements, funding statement, self-citations ("in our previous work [@Edwards2024]"), file and image names, the text in figures, and links such as GitHub or data repository URLs before you submit. ManuMD does not look for these.
+
 ## Supported YAML
 
 ManuMD has no YAML library, to stay a single file with no dependencies. It reads the YAML used for manuscript metadata: `key: value` mappings and `- ` lists by indentation, plain and quoted values, `|` and `>` block text, one-line or bracketed lists and mappings such as `[a, b]` and `{ref: x}`, and `#` comments. It reports anything else, such as anchors (`&`), aliases (`*`) and tags (`!`), rather than guessing. Only the `title`, `subtitle`, `author`, `authors` and `affiliations` keys are read this way; other keys can use any YAML.
