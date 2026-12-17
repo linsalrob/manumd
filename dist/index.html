@@ -185,6 +185,45 @@ a { color:#087eb5 }
 .div-fence { height:0; margin:0 }
 .front-matter { font:12px/1.6 ui-monospace,monospace; color:#5c7180; background:#f6fafc; border:1px solid #e4ecf1; border-radius:8px; padding:10px 13px; white-space:pre-wrap; margin:0 0 18px }
 .preview hr { border:0; border-top:1px solid var(--line); margin:26px 0 }
+/* Title block from the YAML metadata (issue #36). */
+.title-block { position:relative; margin:0 0 24px; padding-bottom:14px; border-bottom:1px solid #dce6ec }
+.title-block.moved { margin-top:-6px }
+.preview .title-block .ms-title { border-bottom:0; padding-bottom:0; margin:4px 0 8px; padding-right:96px }
+.ms-subtitle { font-size:1.1em; font-style:italic; color:#405a6a; margin:0 0 10px }
+.preview .ms-authors { font:14px/1.7 Inter,system-ui,sans-serif; color:#183d50; margin:8px 0 6px; padding-right:96px }
+.ms-author { white-space:nowrap }
+.ms-authors sup, .ms-affiliations sup, .ms-note sup { font-size:.72em; color:#526475; margin-left:1px }
+.ms-affiliations sup, .ms-note sup { margin:0 3px 0 0 }
+.orcid { display:inline-block; margin-left:4px; vertical-align:-2px; line-height:0 }
+.orcid:focus-visible { outline:3px solid var(--gold); outline-offset:1px; border-radius:50% }
+.ms-affiliations { list-style:none; padding:0; margin:6px 0; font:12px/1.6 Inter,system-ui,sans-serif; color:#405a6a }
+.preview .ms-note { font:12px/1.6 Inter,system-ui,sans-serif; color:#405a6a; margin:6px 0 }
+.ms-edit { position:absolute; top:2px; right:0 }
+.ms-warnings { margin:10px 0; padding:8px 12px 8px 28px; border:1px solid #ffbf47; border-left-width:4px; border-radius:8px; background:#fff8e8; color:#172433; font:12px/1.5 Inter,system-ui,sans-serif; white-space:normal }
+.front-matter .ms-warnings { margin:0 0 8px }
+.ms-yaml { margin-top:8px; font:11px Inter,system-ui,sans-serif; color:#7a8b98 }
+.ms-yaml summary { cursor:pointer; width:max-content }
+.ms-yaml summary:focus-visible { outline:3px solid var(--gold); outline-offset:2px }
+.ms-yaml pre { font:12px/1.6 ui-monospace,monospace; color:#5c7180; white-space:pre-wrap; margin:6px 0 0 }
+/* The Manuscript metadata dialog. */
+.modal.wide { width:min(760px,100%) }
+.meta-section { font-size:13px; color:var(--navy); margin:18px 0 8px; display:flex; align-items:center; justify-content:space-between; gap:8px }
+.meta-list { list-style:none; padding:0; margin:0 }
+.meta-card { border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin-bottom:10px; background:#fbfdfe }
+.meta-card-head { display:flex; align-items:center; gap:6px; margin-bottom:4px }
+.meta-card-head strong { flex:1; min-width:0; font-size:12px; color:#354e5d; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.meta-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:0 12px }
+.meta-grid .field { margin:6px 0 }
+.meta-card fieldset { border:0; margin:6px 0 0; padding:0 }
+.meta-card legend { font-size:11px; font-weight:750; color:#4f6675; margin-bottom:4px; padding:0 }
+.meta-check { display:inline-flex; align-items:center; gap:6px; font-size:12px; color:#354e5d; margin:2px 14px 2px 0 }
+.meta-check input { margin:0 }
+.meta-fixed { font-size:11px; color:#6e8190; margin:2px 0 }
+.meta-card details { margin-top:6px }
+.meta-card summary { font-size:11px; font-weight:750; color:#4f6675; cursor:pointer; width:max-content }
+.meta-card summary:focus-visible { outline:3px solid var(--gold); outline-offset:2px }
+.meta-roles { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); margin-top:4px }
+.meta-empty { font-size:12px; color:#6e8190; margin:4px 0 10px }
 .status-warn { color:#b07400 }
 @media(max-width:1100px) {
   .layout { grid-template-columns:190px minmax(360px,1fr) }
@@ -227,11 +266,14 @@ li.block-editor-item { list-style:none }
 td .block-editor { margin:0 }
 /* PDF export (issue #32): printing shows only the rendered manuscript, in
    whichever view the editor is in. The browser's print dialog saves it as a
-   PDF. The YAML front matter, shown as text in the preview, is left out. */
+   PDF. YAML front matter shown as text in the preview is left out; a title
+   block made from it is printed, without its warnings and Edit button. */
 @page { margin:20mm 18mm }
 @media print {
   html, body { background:#fff; height:auto }
-  .topbar, .sidebar, .inspector, .docbar, .toolbar, .source-pane, .pane-label, .statusbar, .notice, #modalRoot, .front-matter { display:none!important }
+  .topbar, .sidebar, .inspector, .docbar, .toolbar, .source-pane, .pane-label, .statusbar, .notice, #modalRoot, .front-matter, .ms-warnings, .ms-yaml, .ms-edit { display:none!important }
+  .preview .title-block .ms-title, .preview .ms-authors { padding-right:0 }
+  .orcid { print-color-adjust:exact; -webkit-print-color-adjust:exact }
   .layout, .main, .editor-split { display:block!important; height:auto; min-height:0 }
   .preview-pane { display:block!important; overflow:visible }
   .preview { max-width:none; margin:0; padding:0; color:#000; font-size:11pt; line-height:1.5 }
@@ -272,6 +314,7 @@ td .block-editor { margin:0 }
         <button class="button" id="imageBtn">＋ Image</button>
         <button class="button" id="downloadBtn">⇩ Download</button>
         <button class="button" id="pdfBtn2" title="Print the preview or save it as a PDF">⎙ Export PDF</button>
+        <button class="button" id="metaBtn" title="Edit the title, authors and affiliations">✎ Authors</button>
       </div>
     </section>
     <div class="separator"></div>
@@ -345,6 +388,11 @@ td .block-editor { margin:0 }
       <p>Use Pandoc-style citations such as <code>[@Smith2024]</code>, <code>[@Smith2024; @Lee2023]</code> or <code>[see @Smith2024, p. 4]</code>. The preview formats them and builds a reference list from your BibTeX file.</p>
     </div>
     <h2 class="panel-title" style="margin-top:20px">Manuscript tools</h2>
+    <div class="card">
+      <strong style="font-size:12px;color:#354e5d">Authors and affiliations</strong>
+      <p>Keep the title, authors, ORCID iDs, corresponding authors and affiliations in the YAML front matter, in the Quarto format. The preview shows them as a title block with numbered affiliations.</p>
+      <button id="metaBtn2" class="button small" style="margin-top:10px">Edit authors</button>
+    </div>
     <div class="card">
       <strong style="font-size:12px;color:#354e5d">Images and figures</strong>
       <p>Open or add image files to preview them inline. Keep image paths relative so the manuscript stays portable in GitHub. Images added here are previewed for this session only. Images in the paper's images folder on GitHub are downloaded and cached when you load it. ManuMD never commits images.</p>
@@ -686,6 +734,601 @@ function referenceHtml(r) {
 }
 
 // ---------------------------------------------------------------------------
+// YAML front matter. Pandoc metadata sits between "---" lines at the very
+// top of the file. Line 0 is the opening "---"; `end` is the closing line.
+// ---------------------------------------------------------------------------
+function frontMatter(md) {
+  const lines = md.replace(/\r/g, '').split('\n');
+  if (lines[0] !== '---') return null;
+  const end = lines.findIndex((l, n) => n > 0 && /^(---|\.\.\.)[ \t]*$/.test(l));
+  if (end < 0) return null;
+  const yaml = lines.slice(1, end);
+  return { lines: yaml, text: yaml.join('\n'), end };
+}
+
+// ---------------------------------------------------------------------------
+// A restricted YAML reader for manuscript metadata (issue #36).
+//
+// ManuMD stays a single dependency-free file, so instead of bundling a full
+// YAML library it reads the subset that author metadata uses: block mappings
+// and sequences, plain, quoted and block (| >) scalars, one-line or
+// bracketed flow collections ([a, b], {ref: x}) and comments. Anchors,
+// aliases, tags and anything else outside the subset are reported as errors,
+// never guessed at, and the front matter is then shown as written. It builds
+// plain data only (Maps, arrays, strings, booleans and null), so nothing in
+// the YAML can run code or reach an object's prototype.
+//
+// Only the keys ManuMD uses are read (title, subtitle, author or authors,
+// affiliations). Every other top-level key is kept exactly as written,
+// including comments, and is never rewritten.
+// ---------------------------------------------------------------------------
+class YamlError extends Error {
+  constructor(message, line) { super(message); this.line = line; }
+}
+
+// A plain scalar that YAML reads as a number, kept as written so it is
+// written back unchanged (as 2024, not "2024").
+class YamlPlain {
+  constructor(text) { this.text = text; }
+}
+
+// The line ranges of a block sequence's items, for keeping unchanged items
+// byte for byte when the sequence is written back.
+const yamlItemRanges = new WeakMap();
+
+const YAML_KEY = /^(?:"((?:[^"\\]|\\.)*)"|'((?:[^']|'')*)'|([^\s#'"\-?:,\[\]{}&*!|>%@`](?:[^#:]|:(?=\S)|[^\s:]#)*?))[ \t]*:(?=[ \t]|$)/;
+
+function yamlUnquoteDouble(s, line) {
+  return s.replace(/\\(u[0-9a-fA-F]{4}|x[0-9a-fA-F]{2}|.)/g, (_, c) => {
+    if (c[0] === 'u' || c[0] === 'x') return String.fromCharCode(parseInt(c.slice(1), 16));
+    const map = { n: '\n', t: '\t', r: '\r', '0': '\0', '"': '"', '\\': '\\', '/': '/', ' ': ' ', e: '\x1b', b: '\b' };
+    if (!(c in map)) throw new YamlError(`unknown escape \\${c} in a quoted value`, line);
+    return map[c];
+  });
+}
+
+// Reads a mapping key at the start of `text`: { key, rest } or null.
+function yamlKey(text, line) {
+  const m = YAML_KEY.exec(text);
+  if (!m) return null;
+  const key = m[1] !== undefined ? yamlUnquoteDouble(m[1], line) : m[2] !== undefined ? m[2].replace(/''/g, "'") : m[3].trim();
+  return { key, rest: text.slice(m[0].length) };
+}
+
+function yamlPlainValue(text, line) {
+  if (/^[&*!]/.test(text)) throw new YamlError('anchors, aliases and tags (&, *, !) are not supported', line);
+  if (/^[@`%|>]/.test(text)) throw new YamlError(`a value cannot start with ${text[0]} unless it is quoted`, line);
+  if (/:([ \t]|$)/.test(text)) throw new YamlError('a colon followed by a space must be inside quotes', line);
+  if (/^(~|null|Null|NULL)?$/.test(text)) return null;
+  if (/^(true|True|TRUE)$/.test(text)) return true;
+  if (/^(false|False|FALSE)$/.test(text)) return false;
+  if (/^[-+]?(\d[\d_]*(\.\d*)?|\.\d+)([eE][-+]?\d+)?$|^0x[0-9a-fA-F]+$|^0o[0-7]+$|^[-+]?\.(inf|Inf|INF)$|^\.(nan|NaN|NAN)$/.test(text)) return new YamlPlain(text);
+  return text;
+}
+
+// Parses a flow collection or scalar, e.g. [a, "b, c", {ref: x}].
+function yamlFlow(s, line) {
+  let i = 0;
+  const ws = () => { while (i < s.length && /\s/.test(s[i])) i++; };
+  const fail = msg => { throw new YamlError(msg, line); };
+  const value = inMap => {
+    ws();
+    if (s[i] === '[') {
+      i++;
+      const list = [];
+      for (;;) {
+        ws();
+        if (s[i] === ']') { i++; return list; }
+        list.push(value(false));
+        ws();
+        if (s[i] === ',') { i++; continue; }
+        if (s[i] === ']') { i++; return list; }
+        fail('a list in brackets must separate its items with commas and end with ]');
+      }
+    }
+    if (s[i] === '{') {
+      i++;
+      const map = new Map();
+      for (;;) {
+        ws();
+        if (s[i] === '}') { i++; return map; }
+        const k = value(true);
+        if (typeof k !== 'string' && !(k instanceof YamlPlain)) fail('a key in braces must be text');
+        ws();
+        let v = null;
+        if (s[i] === ':') { i++; v = value(false); }
+        const key = typeof k === 'string' ? k : k.text;
+        if (map.has(key)) fail(`the key ${key} appears twice`);
+        map.set(key, v);
+        ws();
+        if (s[i] === ',') { i++; continue; }
+        if (s[i] === '}') { i++; return map; }
+        fail('a mapping in braces must separate its entries with commas and end with }');
+      }
+    }
+    if (s[i] === '"') {
+      const m = /^"((?:[^"\\]|\\.)*)"/s.exec(s.slice(i));
+      if (!m) fail('a quoted value has no closing "');
+      i += m[0].length;
+      return yamlUnquoteDouble(m[1].replace(/[ \t]*\n[ \t]*/g, ' '), line);
+    }
+    if (s[i] === "'") {
+      const m = /^'((?:[^']|'')*)'/s.exec(s.slice(i));
+      if (!m) fail("a quoted value has no closing '");
+      i += m[0].length;
+      return m[1].replace(/''/g, "'").replace(/[ \t]*\n[ \t]*/g, ' ');
+    }
+    const m = (inMap ? /^(?:[^,\[\]{}:#]|:(?=[^\s,\[\]{}])|(?<=\S)#)*/ : /^(?:[^,\[\]{}#]|(?<=\S)#)*/).exec(s.slice(i));
+    i += m[0].length;
+    const text = m[0].trim();
+    if (/:([ \t]|$)/.test(text) && !inMap) {
+      // {a: b} is a mapping; "a: b" inside a list is a single-pair mapping.
+      const k = yamlKey(text, line);
+      if (k) return new Map([[k.key, k.rest.trim() ? yamlPlainValue(k.rest.trim(), line) : null]]);
+    }
+    return yamlPlainValue(text, line);
+  };
+  const result = value(false);
+  ws();
+  if (i < s.length && s[i] !== '#') fail('unexpected text after the closing bracket');
+  return result;
+}
+
+// Parses YAML lines [from, to] that hold one value, starting with the text
+// after a top-level "key:". Lines are numbered within the front matter.
+function yamlParseValue(lines, from, to, firstRest) {
+  // A working copy: a "- key: value" item is read by blanking its dash.
+  const L = lines.slice(0, to + 1);
+  let p = from + 1;
+  let lastContent = from;
+  const indent = n => L[n].match(/^ */)[0].length;
+  const blank = n => /^\s*(#.*)?$/.test(L[n]);
+  const fail = (msg, n = p) => { throw new YamlError(msg, n); };
+  const skip = () => { while (p <= to && blank(p)) p++; return p <= to; };
+  const stripComment = t => t.replace(/(^|[ \t])#.*$/, '').trim();
+
+  // The value after "key:" or "- " on line n, whose parent sits at `ind`.
+  // A mapping's value may be a list at the key's own indentation
+  // ("author:\n- name: x"); a list item's may not (`compact`).
+  const valueAfter = (rest, ind, n, compact = true) => {
+    const text = rest.trim();
+    if (!text || text[0] === '#') {
+      if (!skip()) return null;
+      const next = indent(p);
+      if (/^\t/.test(L[p].slice(next))) fail('indent with spaces, not tabs');
+      if (next > ind) return block(next);
+      if (compact && next === ind && /^-([ \t]|$)/.test(L[p].slice(next))) return seq(next);
+      return null;
+    }
+    if (text[0] === '|' || text[0] === '>') {
+      const h = text.match(/^([|>])([+-]?)([1-9]?)([+-]?)[ \t]*(#.*)?$/);
+      if (!h) fail('unrecognised block scalar header', n);
+      const chomp = h[2] || h[4];
+      const body = [];
+      let contentIndent = h[3] ? ind + +h[3] : 0;
+      while (p <= to) {
+        if (!L[p].trim()) { body.push(''); p++; continue; }
+        const k = indent(p);
+        if (!contentIndent) contentIndent = k;
+        if (k < contentIndent || k <= ind) break;
+        body.push(L[p].slice(contentIndent));
+        lastContent = p++;
+      }
+      while (body.length && body[body.length - 1] === '') body.pop();
+      // Literal (|) keeps line breaks; folded (>) joins lines with spaces
+      // and keeps a break for each blank line. A "+" chomp is read as clip.
+      let out = h[1] === '|' ? body.join('\n')
+        : body.reduce((acc, l, k) => !k ? l : l === '' ? acc + '\n' : body[k - 1] === '' ? acc + l : acc + ' ' + l, '');
+      if (chomp === '-' || !out) return out;
+      return out + '\n';
+    }
+    if (text[0] === '[' || text[0] === '{') {
+      // A flow collection may continue over the following lines.
+      let s = text, depth = 0, quote = null;
+      const balance = str => {
+        for (const c of str) {
+          if (quote) { if (c === quote) quote = null; }
+          else if (c === '"' || c === "'") quote = c;
+          else if (c === '[' || c === '{') depth++;
+          else if (c === ']' || c === '}') depth--;
+        }
+      };
+      balance(s);
+      while (depth > 0 && p <= to) { s += '\n' + L[p]; balance('\n' + L[p]); lastContent = p++; }
+      if (depth !== 0) fail('a bracket is not closed', n);
+      return yamlFlow(s, n);
+    }
+    if (text[0] === '"' || text[0] === "'") {
+      let s = text;
+      const closed = () => text[0] === '"' ? /^"((?:[^"\\]|\\.)*)"/s.exec(s) : /^'((?:[^']|'')*)'/s.exec(s);
+      while (!closed() && p <= to) { s += '\n' + L[p]; lastContent = p++; }
+      const m = closed();
+      if (!m) fail('a quoted value has no closing quote', n);
+      if (stripComment(s.slice(m[0].length))) fail('unexpected text after a quoted value', n);
+      return yamlFlow(m[0], n);
+    }
+    // A plain value, perhaps continued on more indented lines.
+    let s = stripComment(text);
+    while (p <= to && L[p].trim() && !blank(p) && indent(p) > ind) {
+      const more = stripComment(L[p].trim());
+      if (yamlKey(more, p)) fail('this line looks like a key, but the value above it is already set', p);
+      s += ' ' + more;
+      lastContent = p++;
+    }
+    return yamlPlainValue(s, n);
+  };
+
+  const block = ind => {
+    const t = L[p].slice(ind);
+    if (/^-([ \t]|$)/.test(t)) return seq(ind);
+    if (yamlKey(t, p)) return map(ind);
+    // A scalar on its own line, under its key.
+    const n = p;
+    lastContent = p++;
+    return valueAfter(t, ind - 1, n);
+  };
+
+  const map = ind => {
+    const out = new Map();
+    while (skip()) {
+      const k = indent(p);
+      if (k < ind) break;
+      if (k > ind) fail('unexpected indentation');
+      const kv = yamlKey(L[p].slice(ind), p);
+      if (!kv) {
+        if (/^-([ \t]|$)/.test(L[p].slice(ind))) break; // a sequence ends this mapping
+        fail('expected "key: value"');
+      }
+      if (out.has(kv.key)) fail(`the key ${kv.key} appears twice`);
+      const n = p;
+      lastContent = p++;
+      out.set(kv.key, valueAfter(kv.rest, ind, n));
+    }
+    return out;
+  };
+
+  const seq = ind => {
+    const out = [], ranges = [];
+    while (skip()) {
+      const k = indent(p);
+      if (k < ind) break;
+      const m = L[p].slice(ind).match(/^-([ \t]+|$)/);
+      if (k > ind || !m) {
+        if (k === ind && yamlKey(L[p].slice(ind), p)) break; // the parent mapping goes on
+        fail('expected "- item" in a list');
+      }
+      const start = p, rest = L[p].slice(ind + m[0].length);
+      const col = ind + m[0].length;
+      if (/^-([ \t]|$)/.test(rest)) fail('a list inside a list item is not supported; put it on its own lines');
+      if (yamlKey(rest, p)) {
+        L[p] = ' '.repeat(col) + rest;
+        out.push(map(col));
+      } else {
+        lastContent = p++;
+        out.push(valueAfter(rest, ind, start, false));
+      }
+      ranges.push(start);
+    }
+    yamlItemRanges.set(out, { starts: ranges, indent: ind });
+    return out;
+  };
+
+  const value = valueAfter(firstRest, 0, from);
+  if (skip()) fail('unexpected text: check the indentation');
+  // Item ranges run to the line before the next item, or the value's end.
+  const info = value && yamlItemRanges.get(value);
+  if (info) info.ends = info.starts.map((s, k) => k + 1 < info.starts.length ? info.starts[k + 1] - 1 : lastContent);
+  return value;
+}
+
+// Splits front matter into its top-level entries. An entry runs from its
+// "key:" line to its last content line; blank and comment lines after it
+// belong to no entry, so rewriting an entry keeps them.
+function yamlEntries(lines) {
+  const entries = [];
+  let cur = null;
+  lines.forEach((line, n) => {
+    if (/^\s*(#.*)?$/.test(line)) return;
+    if (/^ *\t/.test(line)) throw new YamlError('indent with spaces, not tabs', n);
+    const kv = /^\S/.test(line) && !/^-([ \t]|$)/.test(line) ? yamlKey(line, n) : null;
+    if (kv) {
+      cur = { key: kv.key, rest: kv.rest, start: n, end: n };
+      entries.push(cur);
+    } else if (cur && (/^\s/.test(line) || /^-([ \t]|$)/.test(line))) {
+      cur.end = n;
+    } else {
+      throw new YamlError(/^[&*!]/.test(line) ? 'anchors, aliases and tags (&, *, !) are not supported' : 'expected "key: value" at the start of the line', n);
+    }
+  });
+  return entries;
+}
+
+// ---------------------------------------------------------------------------
+// Manuscript metadata (issue #36), in the Quarto authors and affiliations
+// schema (https://quarto.org/docs/journals/authors.html): `author` (or
+// `authors`) as a name, a list of names or a list of authors, each with
+// name, email, orcid, corresponding, roles and affiliations, which are
+// names, inline affiliations or `ref`s to a top-level `affiliations` list.
+// ---------------------------------------------------------------------------
+const META_KEYS = ['title', 'subtitle', 'author', 'authors', 'affiliations'];
+
+const yamlText = v => typeof v === 'string' ? v : v instanceof YamlPlain ? v.text : typeof v === 'boolean' ? String(v) : '';
+const yamlTrue = v => v === true || /^(true|yes)$/i.test(yamlText(v));
+const mapGet = (v, ...keys) => {
+  if (!(v instanceof Map)) return undefined;
+  for (const k of keys) if (v.has(k)) return v.get(k);
+  return undefined;
+};
+const asList = v => v === undefined || v === null ? [] : Array.isArray(v) ? v : [v];
+
+// ORCID iDs end in an ISO 7064 MOD 11-2 check character (0-9 or X).
+// Returns the bare iD, or null if it is not a valid one.
+function orcidId(raw) {
+  const id = yamlText(raw).trim().replace(/^https?:\/\/(www\.)?orcid\.org\//i, '').toUpperCase();
+  if (!/^\d{4}-\d{4}-\d{4}-\d{3}[\dX]$/.test(id)) return null;
+  const digits = id.replace(/-/g, '');
+  let total = 0;
+  for (const d of digits.slice(0, 15)) total = (total + +d) * 2;
+  const r = (12 - total % 11) % 11;
+  return (r === 10 ? 'X' : String(r)) === digits[15] ? id : null;
+}
+
+const EMAIL = /^[^\s@<>()[\]\\,;:"]+@[^\s@<>()[\]\\,;:"]+\.[^\s@<>()[\]\\,;:".]+$/;
+
+function authorName(v) {
+  const name = mapGet(v, 'name');
+  if (typeof v === 'string' || v instanceof YamlPlain) return yamlText(v).trim();
+  if (name instanceof Map) {
+    const literal = yamlText(name.get('literal')).trim();
+    if (literal) return literal;
+    return ['given', 'dropping-particle', 'non-dropping-particle', 'family', 'suffix'].map(k => yamlText(name.get(k)).trim()).filter(Boolean).join(' ');
+  }
+  return yamlText(name).trim();
+}
+
+function affiliationText(a) {
+  if (!(a instanceof Map)) return yamlText(a).trim();
+  return ['department', 'group', 'name', 'address', 'city', a.has('region') ? 'region' : 'state', 'postal-code', 'country']
+    .map(k => yamlText(a.get(k)).trim()).filter(Boolean).join(', ');
+}
+
+// Reads the manuscript metadata in Markdown text. `values` holds the parsed
+// metadata keys; `error` is set when the YAML could not be read, and
+// `structured` when there is a title, author or affiliation to show.
+function manuscriptMetadata(md) {
+  const meta = { fm: frontMatter(md), entries: [], values: new Map(), authors: [], affiliations: [], warnings: [], error: null, structured: false, authorKey: 'author' };
+  if (!meta.fm) return meta;
+  const at = n => `line ${n + 2}`; // front matter line n is file line n + 2
+  try {
+    meta.entries = yamlEntries(meta.fm.lines);
+    const seen = new Set();
+    for (const e of meta.entries) {
+      if (seen.has(e.key)) throw new YamlError(`the key ${e.key} appears twice`, e.start);
+      seen.add(e.key);
+      if (META_KEYS.includes(e.key)) meta.values.set(e.key, yamlParseValue(meta.fm.lines, e.start, e.end, e.rest));
+    }
+  } catch (err) {
+    if (!(err instanceof YamlError)) throw err;
+    meta.error = `The front matter could not be read (${at(err.line)}: ${err.message}), so it is shown as written.`;
+    return meta;
+  }
+  const v = meta.values;
+  const warn = msg => meta.warnings.push(msg);
+  if (v.has('author') && v.has('authors')) warn('Both author and authors are set; ManuMD shows author.');
+  meta.authorKey = v.has('author') || !v.has('authors') ? 'author' : 'authors';
+  for (const k of ['title', 'subtitle']) {
+    if (v.has(k) && v.get(k) !== null && !yamlText(v.get(k))) warn(`The ${k} should be text.`);
+  }
+  meta.title = yamlText(v.get('title')).trim();
+  meta.subtitle = yamlText(v.get('subtitle')).trim();
+
+  // Affiliations listed once and referred to by id.
+  const byId = new Map();
+  const define = (id, a, where) => {
+    if (byId.has(id)) warn(`The affiliation id ${id} is used twice (${where}); give each affiliation its own id.`);
+    else byId.set(id, a);
+  };
+  const shared = asList(v.get('affiliations'));
+  if (v.has('affiliations') && !Array.isArray(v.get('affiliations'))) warn('affiliations should be a list.');
+  shared.forEach((a, n) => {
+    const id = yamlText(mapGet(a, 'id')).trim();
+    if (a instanceof Map && !id) warn(`Affiliation ${n + 1} (${affiliationText(a) || 'unnamed'}) has no id, so authors cannot refer to it.`);
+    if (id) define(id, a, 'under affiliations');
+  });
+
+  const rawAuthors = asList(v.get(meta.authorKey));
+  // Inline affiliations with an id can be referred to by other authors.
+  for (const a of rawAuthors) {
+    for (const af of asList(mapGet(a, 'affiliations', 'affiliation'))) {
+      const id = yamlText(mapGet(af, 'id')).trim();
+      if (af instanceof Map && id && !af.has('ref')) define(id, af, 'in an author entry');
+    }
+  }
+
+  // Number affiliations in order of first use; an affiliation listed under
+  // two authors (by id, or the same text written inline) has one number.
+  const numbers = new Map();
+  const used = new Set();
+  rawAuthors.forEach((a, n) => {
+    const name = authorName(a);
+    const label = name || `Author ${n + 1}`;
+    if (!(a instanceof Map) && typeof a !== 'string') { warn(`${label}: an author should be a name or a set of fields.`); return; }
+    if (!name) warn(`Author ${n + 1} has no name.`);
+    const author = { name: label, affiliations: [], corresponding: false, email: '', orcid: null };
+    const orcid = yamlText(mapGet(a, 'orcid')).trim();
+    if (orcid) {
+      author.orcid = orcidId(orcid);
+      if (!author.orcid) warn(`${label}: ${orcid} is not a valid ORCID iD (it should look like 0000-0002-1825-0097, and its last character is a check digit).`);
+    }
+    const email = yamlText(mapGet(a, 'email')).trim();
+    if (email) {
+      if (EMAIL.test(email)) author.email = email;
+      else warn(`${label}: ${email} is not an email address.`);
+    }
+    author.corresponding = yamlTrue(mapGet(a, 'corresponding')) || yamlTrue(mapGet(mapGet(a, 'attributes'), 'corresponding'));
+    if (author.corresponding && !author.email) warn(`${label} is a corresponding author but has no email address.`);
+    for (const af of asList(mapGet(a, 'affiliations', 'affiliation'))) {
+      let key, aff;
+      const ref = af instanceof Map && af.has('ref') ? yamlText(af.get('ref')).trim() : null;
+      if (ref !== null) {
+        if (!byId.has(ref)) { warn(`${label}: the affiliation ${ref || '(empty)'} is not defined under affiliations.`); continue; }
+        key = 'id:' + ref;
+        aff = byId.get(ref);
+      } else if (af instanceof Map) {
+        const id = yamlText(af.get('id')).trim();
+        key = id ? 'id:' + id : 'text:' + affiliationText(af);
+        aff = af;
+      } else if (yamlText(af).trim()) {
+        key = 'text:' + yamlText(af).trim();
+        aff = af;
+      } else {
+        warn(`${label}: an affiliation is empty.`);
+        continue;
+      }
+      if (!numbers.has(key)) {
+        numbers.set(key, numbers.size + 1);
+        meta.affiliations.push({ text: affiliationText(aff) || '(unnamed affiliation)' });
+      }
+      used.add(key);
+      if (!author.affiliations.includes(numbers.get(key))) author.affiliations.push(numbers.get(key));
+    }
+    meta.authors.push(author);
+  });
+  if (v.has(meta.authorKey) && v.get(meta.authorKey) !== null && !rawAuthors.length) warn('The author list is empty.');
+  for (const id of byId.keys()) {
+    if (!used.has('id:' + id) && shared.some(a => yamlText(mapGet(a, 'id')).trim() === id)) warn(`The affiliation ${id} is not used by any author.`);
+  }
+  meta.structured = !!(meta.title || meta.subtitle || meta.authors.length || shared.length);
+  return meta;
+}
+
+// ---------------------------------------------------------------------------
+// Writing metadata back. Only the entries that changed are rewritten; in a
+// list of authors or affiliations, items that did not change keep their
+// original lines, comments included, so reordering moves lines unchanged.
+// ---------------------------------------------------------------------------
+function yamlCanon(v) {
+  if (v instanceof Map) return ['M', [...v].map(([k, x]) => [k, yamlCanon(x)])];
+  if (Array.isArray(v)) return ['A', v.map(yamlCanon)];
+  if (v instanceof YamlPlain) return ['P', v.text];
+  return v;
+}
+const yamlEqual = (a, b) => JSON.stringify(yamlCanon(a)) === JSON.stringify(yamlCanon(b));
+function yamlClone(v) {
+  if (v instanceof Map) return new Map([...v].map(([k, x]) => [k, yamlClone(x)]));
+  if (Array.isArray(v)) return v.map(yamlClone);
+  return v;
+}
+
+function yamlQuote(s) {
+  return '"' + s.replace(/[\\"]/g, '\\$&').replace(/\n/g, '\\n').replace(/\t/g, '\\t')
+    .replace(/[\u0000-\u001f\u007f\u2028\u2029]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0')) + '"';
+}
+
+// A string written plain only when YAML would read it back as the same text.
+function yamlScalarOut(v, quote = false) {
+  if (v === null || v === undefined) return 'null';
+  if (typeof v === 'boolean') return String(v);
+  if (v instanceof YamlPlain) return v.text;
+  const s = String(v);
+  const plain = !quote && s !== '' && s === s.trim() && !/[\u0000-\u001f\u007f\u2028\u2029]/.test(s) &&
+    !/^[-?:,\[\]{}#&*!|>'"%@`]/.test(s) && !/:(\s|$)|\s#/.test(s) &&
+    !/^(~|null|Null|NULL|true|True|TRUE|false|False|FALSE|yes|Yes|YES|no|No|NO|on|On|ON|off|Off|OFF|y|Y|n|N)$/.test(s) &&
+    !/^[-+]?(\d[\d_]*(\.\d*)?|\.\d+)([eE][-+]?\d+)?$|^0[xo]|^[-+]?\.(inf|nan)$|^\d{4}-\d\d?-\d\d?/i.test(s);
+  return plain ? s : yamlQuote(s);
+}
+const yamlKeyOut = k => /^[A-Za-z_][\w.-]*$/.test(k) && !/^(true|false|null|yes|no|on|off|y|n)$/i.test(k) ? k : yamlQuote(k);
+
+function yamlDumpEntry(key, value, indent) {
+  const pad = ' '.repeat(indent), k = yamlKeyOut(key);
+  if (Array.isArray(value)) return value.length ? [`${pad}${k}:`, ...yamlDumpSeq(value, indent + 2)] : [`${pad}${k}: []`];
+  if (value instanceof Map) return value.size ? [`${pad}${k}:`, ...yamlDumpMap(value, indent + 2)] : [`${pad}${k}: {}`];
+  if (value === null) return [`${pad}${k}:`];
+  return [`${pad}${k}: ${yamlScalarOut(value, key === 'orcid')}`];
+}
+const yamlDumpMap = (map, indent) => [...map].flatMap(([k, v]) => yamlDumpEntry(k, v, indent));
+const yamlDumpSeq = (list, indent) => list.flatMap(item => yamlDumpItem(item, indent));
+function yamlDumpItem(item, indent) {
+  const pad = ' '.repeat(indent);
+  if (item instanceof Map && item.size) {
+    const lines = yamlDumpMap(item, indent + 2);
+    lines[0] = pad + '- ' + lines[0].slice(indent + 2);
+    return lines;
+  }
+  if (Array.isArray(item) && item.length) return [`${pad}-`, ...yamlDumpSeq(item, indent + 2)];
+  if (item instanceof Map) return [`${pad}- {}`];
+  if (Array.isArray(item)) return [`${pad}- []`];
+  return [`${pad}- ${yamlScalarOut(item)}`];
+}
+
+// Returns the Markdown with its metadata entries set to `next`, a Map of
+// key -> value (undefined removes the key). For lists, `origins` maps each
+// new item to the index of the original item it came from, or -1.
+function writeMetadata(md, meta, next, origins = {}) {
+  const fm = meta.fm;
+  const Y = fm ? [...fm.lines] : [];
+  const entry = k => meta.entries.find(e => e.key === k);
+  const ops = [];
+  let order = 0;
+  for (const [key, value] of next) {
+    order++;
+    const e = entry(key), old = meta.values.get(key);
+    if (e && value !== undefined && yamlEqual(value, old)) continue;
+    if (!e && value === undefined) continue;
+    let lines = [];
+    if (value !== undefined) {
+      const info = e && Array.isArray(old) && yamlItemRanges.get(old);
+      if (info && Array.isArray(value) && value.length && info.starts.length && !e.rest.trim()) {
+        // Keep the "key:" line and each unchanged item's own lines.
+        lines = [Y[e.start]];
+        value.forEach((item, n) => {
+          const from = origins[key] ? origins[key][n] : -1;
+          lines.push(...(from >= 0 && yamlEqual(item, old[from]) ? Y.slice(info.starts[from], info.ends[from] + 1) : yamlDumpItem(item, info.indent)));
+        });
+      } else {
+        lines = yamlDumpEntry(key, value, 0);
+      }
+    }
+    if (e) ops.push({ at: e.start, del: e.end - e.start + 1, lines, order });
+    else {
+      // A new key goes after the metadata keys before it, else at the top.
+      const before = META_KEYS.slice(0, META_KEYS.indexOf(key)).map(entry).filter(Boolean);
+      ops.push({ at: before.length ? Math.max(...before.map(b => b.end)) + 1 : 0, del: 0, lines, order });
+    }
+  }
+  if (!ops.length) return md;
+  ops.sort((a, b) => b.at - a.at || b.order - a.order);
+  for (const op of ops) Y.splice(op.at, op.del, ...op.lines);
+  const body = Y.length ? Y.join('\n') + '\n' : '';
+  if (!fm) return `---\n${body}---\n\n${md}`;
+  const text = md.replace(/\r/g, '');
+  return text.slice(0, 4) + body + text.slice(lineOffset(text, fm.end));
+}
+
+// The ORCID iD mark, drawn inline so no external resource is needed.
+const ORCID_ICON = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="12" fill="#a6ce39"/><path fill="#fff" d="M7.3 7.6h1.6v9.7H7.3zM8.1 4.9a1 1 0 1 1 0 2 1 1 0 0 1 0-2zM10.7 7.6h4.2c3.3 0 4.7 2.4 4.7 4.85 0 2.7-2.1 4.85-4.7 4.85h-4.2zm1.6 8.2h2.5c2.9 0 3.2-2.3 3.2-3.35 0-1.7-1-3.35-3.2-3.35h-2.5z"/></svg>';
+
+// The rendered title block: title, authors with affiliation numbers, ORCID
+// links and corresponding-author marks, the numbered affiliations and the
+// corresponding authors' addresses. `showTitle` is false when the
+// manuscript's own first heading already shows the same title.
+function titleBlockHtml(meta, inline, showTitle) {
+  let html = '';
+  if (showTitle && meta.title) html += `<h1 class="ms-title">${inline(meta.title)}</h1>`;
+  if (meta.subtitle) html += `<p class="ms-subtitle">${inline(meta.subtitle)}</p>`;
+  if (meta.authors.length) {
+    const marks = a => [a.affiliations.join(','), a.corresponding ? '*' : ''].filter(Boolean).join(',');
+    html += `<p class="ms-authors">${meta.authors.map(a => `<span class="ms-author">${esc(a.name)}${marks(a) ? `<sup>${esc(marks(a))}</sup>` : ''}${a.orcid ? `<a class="orcid" href="${safeUrl('https://orcid.org/' + a.orcid)}" target="_blank" rel="noopener" title="ORCID ${esc(a.orcid)}" aria-label="ORCID iD of ${esc(a.name)}: ${esc(a.orcid)}">${ORCID_ICON}</a>` : ''}</span>`).join(', ')}</p>`;
+  }
+  if (meta.affiliations.length) html += `<ol class="ms-affiliations">${meta.affiliations.map((a, n) => `<li><sup>${n + 1}</sup>${esc(a.text)}</li>`).join('')}</ol>`;
+  const corr = meta.authors.filter(a => a.corresponding);
+  if (corr.length) {
+    html += `<p class="ms-note"><sup>*</sup>Corresponding author${corr.length > 1 ? 's' : ''}: ${corr.map(a => esc(a.name) + (a.email ? ` (<a href="${safeUrl('mailto:' + a.email)}">${esc(a.email)}</a>)` : '')).join('; ')}</p>`;
+  }
+  return html;
+}
+
+// ---------------------------------------------------------------------------
 // Markdown rendering: a deliberately small subset (headings, paragraphs,
 // emphasis, code, links, images, lists, quotes, tables, rules) plus Pandoc
 // citations. Inline HTML in the Markdown is shown as text, never rendered.
@@ -951,6 +1594,22 @@ function stripComments(md) {
   return out;
 }
 
+// The line of the manuscript's first heading if it is a level-1 heading
+// with the same text as the metadata title (ignoring emphasis, attributes,
+// case and spacing), else -1. Headings in fenced code blocks do not count.
+function firstHeadingLine(lines, from, title) {
+  const norm = t => t.replace(/\s*\{[^}]*\}\s*$/, '').replace(/[*_`]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+  let fence = null;
+  for (let n = from; n < lines.length; n++) {
+    const f = lines[n].match(/^\s*(```+|~~~+)/);
+    if (f) { fence = fence ? (lines[n].trim().startsWith(fence) ? null : fence) : f[1]; continue; }
+    if (fence) continue;
+    const h = lines[n].match(/^(#{1,6})\s+(.*?)(?:\s+#+)?\s*$/);
+    if (h) return h[1].length === 1 && norm(h[2]) === norm(title) ? n : -1;
+  }
+  return -1;
+}
+
 // Top-level blocks carry data-line (their first source line) so the preview
 // and the source can be scrolled into alignment.
 function renderMarkdown(md, cited, top = true) {
@@ -975,13 +1634,27 @@ function renderMarkdown(md, cited, top = true) {
   const flushQuote = () => { if (quote.length) { html += `<blockquote${at(quoteLine)}>${renderMarkdown(quote.join('\n'), cited, false)}</blockquote>`; quote = []; } };
   const flushAll = () => { flushPara(); endList(); flushQuote(); };
 
-  // YAML front matter (Pandoc metadata) is shown as-is in a muted box.
-  if (lines[0] === '---') {
-    const end = lines.findIndex((l, n) => n > 0 && (l === '---' || l === '...'));
-    if (end > 0) {
-      html += `<div class="front-matter"${at(0)}>${esc(lines.slice(1, end).join('\n'))}</div>`;
-      i = end + 1;
+  // YAML front matter (Pandoc metadata). A title, authors and affiliations
+  // (issue #36) are shown as the manuscript's title block, with the YAML
+  // itself folded away; other front matter is shown as written in a muted
+  // box. When the manuscript's first heading is the title, the authors go
+  // under that heading instead of repeating the title above it.
+  let byline = null; // the title block, waiting for its heading
+  const fm = top ? frontMatter(md) : null;
+  if (fm) {
+    const meta = manuscriptMetadata(md);
+    const yaml = esc(fm.text);
+    const warnings = list => list.length ? `<ul class="ms-warnings" role="note">${list.map(w => `<li>${esc(w)}</li>`).join('')}</ul>` : '';
+    if (meta.structured) {
+      const titleLine = meta.title ? firstHeadingLine(lines, fm.end + 1, meta.title) : -1;
+      const rest = `${warnings(meta.warnings)}<details class="ms-yaml"><summary>YAML front matter</summary><pre>${yaml}</pre></details>`;
+      const edit = '<button type="button" class="ms-edit button small">Edit authors</button>';
+      if (titleLine >= 0) byline = { line: titleLine, html: `<header class="title-block moved"${at(0)} data-moved="1">${edit}${titleBlockHtml(meta, inline, false)}${rest}</header>` };
+      else html += `<header class="title-block"${at(0)}>${edit}${titleBlockHtml(meta, inline, true)}${rest}</header>`;
+    } else {
+      html += `<div class="front-matter"${at(0)}>${meta.error ? warnings([meta.error]) : ''}${yaml}</div>`;
     }
+    i = fm.end + 1;
   }
 
   for (; i < lines.length; i++) {
@@ -1048,6 +1721,7 @@ function renderMarkdown(md, cited, top = true) {
       const label = explicit && /^sec:/.test(explicit[1]) ? ` data-label="${esc(explicit[1])}"` : '';
       const unnumbered = attrs && /(^|\s)(-|\.unnumbered)(?=\s|$)/.test(attrs[1]) ? ' data-unnumbered="1"' : '';
       html += `<h${level}${at(i)} data-anchor="${esc(slug(anchor))}"${label}${unnumbered}>${inline(text)}</h${level}>`;
+      if (byline && byline.line === i) { html += byline.html; byline = null; }
       continue;
     }
 
@@ -1115,6 +1789,7 @@ function renderMarkdown(md, cited, top = true) {
     para.push(line.trim());
   }
   flushAll();
+  if (byline) html = byline.html + html; // its heading was not rendered as one (e.g. in a quote)
   return html;
 }
 
@@ -1223,7 +1898,8 @@ function buildScrollMap() {
   if (scrollMap) return scrollMap;
   const tops = sourceLineTops();
   const points = [{ src: 0, prev: 0 }];
-  for (const el of preview.querySelectorAll('[data-line]')) {
+  // A title block shown under the title heading is out of source order.
+  for (const el of preview.querySelectorAll('[data-line]:not([data-moved])')) {
     const y = tops[+el.dataset.line];
     if (y !== undefined) points.push({ src: y, prev: previewY(el) });
   }
@@ -1452,23 +2128,28 @@ function updatePreview() {
   renderOutline();
   typesetMath();
 
-  const words = text.trim().split(/\s+/).filter(Boolean).length;
+  // Words in the manuscript, not in its YAML front matter.
+  const fmEnd = frontMatter(text);
+  const prose = fmEnd ? text.split('\n').slice(fmEnd.end + 1).join('\n') : text;
+  const words = prose.trim().split(/\s+/).filter(Boolean).length;
   $('wordCount').textContent = `${words} word${words === 1 ? '' : 's'}`;
   $('charCount').textContent = `${source.value.length} characters`;
   const citeStatus = $('citeStatus');
-  citeStatus.className = missing.length || missingRefs.length ? 'status-warn' : '';
+  const metaWarnings = [...preview.querySelectorAll('.ms-warnings li')].map(li => li.textContent);
+  citeStatus.className = missing.length || missingRefs.length || metaWarnings.length ? 'status-warn' : '';
   citeStatus.textContent = [
     missing.length ? `${missing.length} citation key${missing.length === 1 ? '' : 's'} not in bibliography` : '',
-    missingRefs.length ? `${missingRefs.length} cross-reference${missingRefs.length === 1 ? '' : 's'} not found` : ''
+    missingRefs.length ? `${missingRefs.length} cross-reference${missingRefs.length === 1 ? '' : 's'} not found` : '',
+    metaWarnings.length ? `${metaWarnings.length} metadata warning${metaWarnings.length === 1 ? '' : 's'}` : ''
   ].filter(Boolean).join(' · ');
-  citeStatus.title = [...missing, ...missingRefs].join(', ');
+  citeStatus.title = [...missing, ...missingRefs, ...metaWarnings].join(', ');
 }
 
 // pandoc-crossref settings from the front matter, with its defaults. A
 // prefix is a scalar or a [singular, plural] list.
 function crossrefOptions(md) {
-  const fm = md.replace(/\r/g, '').match(/^---\n([\s\S]*?)\n(?:---|\.\.\.)[ \t]*(?:\n|$)/);
-  const yaml = fm ? fm[1] : '';
+  const fm = frontMatter(md);
+  const yaml = fm ? fm.text : '';
   const field = key => {
     const m = yaml.match(new RegExp(`^${key}:[ \\t]*(.*)$`, 'm'));
     return m ? m[1].trim() : null;
@@ -1838,6 +2519,320 @@ function insertCitation(key) {
 }
 
 // ---------------------------------------------------------------------------
+// Manuscript metadata dialog (issue #36): edit the title, authors and
+// affiliations in the YAML front matter. The YAML stays the only copy: the
+// dialog reads it when it opens and, on Apply, rewrites only the entries
+// that changed (see writeMetadata). The change goes through the editor's
+// undo history where the browser allows, and marks the draft as changed.
+// ---------------------------------------------------------------------------
+const CREDIT_ROLES = ['Conceptualization', 'Data curation', 'Formal analysis', 'Funding acquisition', 'Investigation', 'Methodology', 'Project administration', 'Resources', 'Software', 'Supervision', 'Validation', 'Visualization', 'Writing – original draft', 'Writing – review & editing'];
+const roleNorm = s => s.toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ').replace(/\band\b/g, ' ').replace(/\s+/g, ' ').trim();
+const roleName = r => r instanceof Map ? ([...r.keys()][0] || '') : yamlText(r);
+// New fields go in this order among the ones already there.
+const AUTHOR_ORDER = ['name', 'url', 'email', 'orcid', 'corresponding', 'attributes', 'affiliations', 'affiliation', 'roles', 'role'];
+const AFF_ORDER = ['id', 'name', 'department', 'group', 'address', 'city', 'region', 'state', 'postal-code', 'country', 'url'];
+
+function setField(map, key, value, order) {
+  if (value === undefined) { map.delete(key); return; }
+  if (map.has(key) || !order.includes(key)) { map.set(key, value); return; }
+  const entries = [...map];
+  let at = entries.findIndex(([k]) => order.indexOf(k) > order.indexOf(key));
+  if (at < 0) at = entries.length;
+  entries.splice(at, 0, [key, value]);
+  map.clear();
+  for (const [k, v] of entries) map.set(k, v);
+}
+
+let metaEdit = null; // { text, meta, title, authorKey, authors: [{ v, from }], affs: [{ v, from }] }
+
+// The author at index i as a Map, turning a plain name into { name }.
+function metaAuthor(i) {
+  const a = metaEdit.authors[i];
+  if (typeof a.v === 'string') a.v = new Map([['name', a.v]]);
+  return a.v;
+}
+const affId = a => yamlText(mapGet(a, 'id')).trim();
+const isRefTo = id => x => x instanceof Map && x.has('ref') && yamlText(x.get('ref')).trim() === id;
+const affKeyOf = a => a instanceof Map && a.has('affiliation') && !a.has('affiliations') ? 'affiliation' : 'affiliations';
+const roleKeyOf = a => a instanceof Map && a.has('role') && !a.has('roles') ? 'role' : 'roles';
+
+function metaAuthorHtml(a, i, count) {
+  const id = f => `meta-a${i}-${f}`;
+  const label = authorName(a.v) || `Author ${i + 1}`;
+  const head = `<div class="meta-card-head"><strong data-heading>${i + 1}. ${esc(label)}</strong>
+    <button type="button" class="button small icon" data-act="author-up" data-i="${i}" aria-label="Move ${esc(label)} up"${i ? '' : ' disabled'}>↑</button>
+    <button type="button" class="button small icon" data-act="author-down" data-i="${i}" aria-label="Move ${esc(label)} down"${i < count - 1 ? '' : ' disabled'}>↓</button>
+    <button type="button" class="button small" data-act="author-remove" data-i="${i}" aria-label="Remove ${esc(label)}">Remove</button></div>`;
+  if (!(a.v instanceof Map) && typeof a.v !== 'string') return `<li class="meta-card">${head}<p class="meta-fixed">This entry is not a name or a set of fields. Edit it in the Markdown.</p></li>`;
+  const v = a.v instanceof Map ? a.v : new Map([['name', a.v]]);
+  const name = v.get('name');
+  const input = (f, text, value, attrs = '') => `<div class="field"><label for="${id(f)}">${text}</label><input id="${id(f)}" data-a="${i}" data-f="${f}" value="${esc(value)}" autocomplete="off"${attrs}></div>`;
+  let fields;
+  if (name instanceof Map) fields = input('given', 'Given name', yamlText(name.get('given'))) + input('family', 'Family name', yamlText(name.get('family')));
+  else if (name === undefined || name === null || typeof name === 'string' || name instanceof YamlPlain) fields = input('name', 'Name', yamlText(name));
+  else fields = `<p class="meta-fixed">The name is written in a form this dialog cannot edit. Edit it in the Markdown.</p>`;
+  fields += input('orcid', 'ORCID iD', yamlText(v.get('orcid')), ' placeholder="0000-0002-1825-0097" spellcheck="false"');
+  fields += input('email', 'Email', yamlText(v.get('email')), ' type="email" spellcheck="false"');
+  const corresponding = yamlTrue(v.get('corresponding')) || yamlTrue(mapGet(v.get('attributes'), 'corresponding'));
+
+  // Affiliations: shared ones by id, as tick boxes; others as written.
+  const own = asList(v.get(affKeyOf(v)));
+  const shared = metaEdit.affs.map((af, j) => ({ af, j, id: affId(af.v) })).filter(x => x.af.v instanceof Map && x.id);
+  let affs = shared.map(({ af, j, id: aid }) => `<label class="meta-check"><input type="checkbox" data-a="${i}" data-f="aff" data-id="${esc(aid)}"${own.some(isRefTo(aid)) ? ' checked' : ''}><span data-aff-label="${j}">${esc(affiliationText(af.v) || aid)}</span></label>`).join('');
+  if (!shared.length) affs = '<p class="meta-fixed">Add an affiliation below, then tick it here.</p>';
+  const written = own.filter(x => !(x instanceof Map && x.has('ref')));
+  if (written.length) affs += `<p class="meta-fixed">Written in this author's entry, and kept as it is: ${written.map(x => esc(affiliationText(x) || '(empty)')).join('; ')}. Edit these in the Markdown.</p>`;
+  const dangling = own.filter(x => x instanceof Map && x.has('ref') && !shared.some(s => s.id === yamlText(x.get('ref')).trim()));
+  if (dangling.length) affs += `<p class="meta-fixed">Refers to undefined affiliations: ${dangling.map(x => esc(yamlText(x.get('ref')))).join(', ')}.</p>`;
+
+  const roles = asList(v.get(roleKeyOf(v)));
+  const has = r => roles.some(x => roleNorm(roleName(x)) === roleNorm(r));
+  const others = roles.map(roleName).filter(r => !CREDIT_ROLES.some(c => roleNorm(c) === roleNorm(r)));
+  const roleCount = CREDIT_ROLES.filter(has).length;
+  return `<li class="meta-card" data-card="${i}">${head}<div class="meta-grid">${fields}</div>
+    <label class="meta-check"><input type="checkbox" data-a="${i}" data-f="corresponding"${corresponding ? ' checked' : ''}>Corresponding author</label>
+    <fieldset><legend>Affiliations</legend>${affs}</fieldset>
+    <details><summary>CRediT roles (${roleCount})</summary><div class="meta-roles">${CREDIT_ROLES.map(r => `<label class="meta-check"><input type="checkbox" data-a="${i}" data-f="role" data-role="${esc(r)}"${has(r) ? ' checked' : ''}>${esc(r)}</label>`).join('')}</div>
+    ${others.length ? `<p class="meta-fixed">Other roles, kept as they are: ${others.map(esc).join('; ')}</p>` : ''}</details></li>`;
+}
+
+function metaAffHtml(af, j) {
+  const id = f => `meta-f${j}-${f}`;
+  const label = affiliationText(af.v) || affId(af.v) || `Affiliation ${j + 1}`;
+  const head = `<div class="meta-card-head"><strong data-heading>${esc(label)}</strong><button type="button" class="button small" data-act="aff-remove" data-j="${j}" aria-label="Remove ${esc(label)}">Remove</button></div>`;
+  if (!(af.v instanceof Map)) return `<li class="meta-card">${head}<p class="meta-fixed">Written as text without an id, so authors cannot refer to it. Edit it in the Markdown.</p></li>`;
+  const v = af.v;
+  const region = v.has('region') ? 'region' : 'state';
+  const input = (f, text, small = '') => `<div class="field"><label for="${id(f)}">${text}</label><input id="${id(f)}" data-af="${j}" data-f="${f}" value="${esc(yamlText(v.get(f)))}" autocomplete="off"${f === 'id' ? ' spellcheck="false"' : ''}>${small}</div>`;
+  return `<li class="meta-card" data-aff="${j}">${head}<div class="meta-grid">
+    ${input('name', 'Institution')}${input('department', 'Department')}${input('city', 'City')}${input(region, 'State or region')}${input('country', 'Country')}
+    ${input('id', 'Id', '<small>Authors refer to the affiliation by this id.</small>')}</div></li>`;
+}
+
+// The metadata entries to write, and where each list item came from.
+function metaNext() {
+  const e = metaEdit, v = e.meta.values;
+  const next = new Map(), origins = {};
+  let title = e.title;
+  if (typeof title === 'string') title = title.trim() || undefined;
+  next.set('title', title);
+  for (const [key, items] of [[e.authorKey, e.authors], ['affiliations', e.affs]]) {
+    const orig = asList(v.get(key));
+    const same = items.length === orig.length && items.every((x, n) => x.from === n && yamlEqual(x.v, orig[n]));
+    next.set(key, same ? v.get(key) : items.length ? items.map(x => x.v) : undefined);
+    origins[key] = items.map(x => x.from);
+  }
+  return [next, origins];
+}
+
+// Problems that would make the metadata ambiguous: Apply waits for them.
+function metaErrors() {
+  const ids = metaEdit.affs.filter(af => af.v instanceof Map).map(af => affId(af.v));
+  const errors = [];
+  if (ids.some(id => !id)) errors.push('Give every affiliation an id.');
+  const dup = ids.filter((id, n) => id && ids.indexOf(id) !== n);
+  if (dup.length) errors.push(`Each affiliation needs its own id: ${[...new Set(dup)].join(', ')} is used more than once.`);
+  return errors;
+}
+
+function updateMetaWarnings(m) {
+  const meta = manuscriptMetadata(writeMetadata(metaEdit.text, metaEdit.meta, ...metaNext()));
+  const list = [...metaErrors(), ...meta.warnings];
+  const box = m.querySelector('#metaWarnings');
+  box.innerHTML = list.length ? `<ul class="ms-warnings">${list.map(w => `<li>${esc(w)}</li>`).join('')}</ul>` : '';
+}
+
+function drawMeta(m, focus) {
+  const e = metaEdit;
+  const title = e.titleEditable
+    ? `<div class="field"><label for="metaTitle">Title</label><input id="metaTitle" data-f="title" value="${esc(yamlText(e.title))}" autocomplete="off"></div>`
+    : '<p class="meta-fixed">The title is written in a form this dialog cannot edit. Edit it in the Markdown.</p>';
+  m.querySelector('#metaBody').innerHTML = `${title}
+    <h3 class="meta-section">Authors</h3>
+    ${e.authors.length ? `<ol class="meta-list">${e.authors.map((a, i) => metaAuthorHtml(a, i, e.authors.length)).join('')}</ol>` : '<p class="meta-empty">No authors yet.</p>'}
+    <button type="button" class="button small" data-act="author-add">＋ Add author</button>
+    <h3 class="meta-section">Affiliations</h3>
+    ${e.affs.length ? `<ol class="meta-list">${e.affs.map(metaAffHtml).join('')}</ol>` : '<p class="meta-empty">No shared affiliations yet. Add one here and tick it for each of its authors; it is listed once and numbered in the order authors use it.</p>'}
+    <button type="button" class="button small" data-act="aff-add">＋ Add affiliation</button>`;
+  updateMetaWarnings(m);
+  const el = focus && m.querySelector(focus);
+  if (el) (el.disabled ? el.parentElement.querySelector('button:not([disabled])') || el : el).focus();
+}
+
+function metadataDialog() {
+  finishBlockEdit(true, false);
+  const text = source.value;
+  const meta = manuscriptMetadata(text);
+  if (meta.error) {
+    const m = modal('Manuscript metadata', `<p class="dialog-error">${esc(meta.error)}</p><p>Correct the YAML front matter in the Markdown, then open this dialog again.</p><div class="modal-actions"><button class="button primary" id="metaClose">Close</button></div>`);
+    m.querySelector('#metaClose').onclick = () => closeModal();
+    m.querySelector('#metaClose').focus();
+    return;
+  }
+  const v = meta.values;
+  const t = v.get('title');
+  metaEdit = {
+    text, meta,
+    title: yamlClone(t),
+    titleEditable: t === undefined || t === null || typeof t === 'string' || t instanceof YamlPlain,
+    authorKey: meta.authorKey,
+    authors: asList(v.get(meta.authorKey)).map((a, n) => ({ v: yamlClone(a), from: n })),
+    affs: asList(v.get('affiliations')).map((a, n) => ({ v: yamlClone(a), from: n }))
+  };
+  const m = modal('Manuscript metadata', `<p>The title, authors and affiliations in the Markdown's YAML front matter, in the <a href="https://quarto.org/docs/journals/authors.html" target="_blank" rel="noopener">Quarto format</a> that Pandoc and Quarto read. Apply changes only the entries you edit; the rest of the front matter and the manuscript stay as they are.</p>
+    <div id="metaBody"></div>
+    <div id="metaWarnings"></div>
+    <p class="dialog-error hidden" id="metaError" role="alert"></p>
+    <div class="modal-actions"><button class="button" id="metaCancel">Cancel</button><button class="button primary" id="metaApply">Apply</button></div>`);
+  m.classList.add('wide');
+  const body = m.querySelector('#metaBody');
+  drawMeta(m, '#metaTitle, [data-f="name"], [data-act="author-add"]');
+
+  body.addEventListener('input', e => {
+    const el = e.target, f = el.dataset.f;
+    if (!f || el.type === 'checkbox' || f === 'id') return;
+    if (f === 'title') metaEdit.title = el.value;
+    else if (el.dataset.a !== undefined) {
+      const i = +el.dataset.a, a = metaEdit.authors[i];
+      const value = el.value.trim() || undefined;
+      if (f === 'name' && typeof a.v === 'string') a.v = el.value.trim();
+      else if (f === 'given' || f === 'family') setField(metaAuthor(i).get('name'), f, value, ['literal', 'given', 'dropping-particle', 'non-dropping-particle', 'family', 'suffix']);
+      else setField(metaAuthor(i), f, f === 'name' ? el.value.trim() : value, AUTHOR_ORDER);
+      el.closest('.meta-card').querySelector('[data-heading]').textContent = `${i + 1}. ${authorName(a.v) || `Author ${i + 1}`}`;
+    } else if (el.dataset.af !== undefined) {
+      const j = +el.dataset.af, af = metaEdit.affs[j].v;
+      setField(af, f, el.value.trim() || undefined, AFF_ORDER);
+      const label = affiliationText(af) || affId(af);
+      el.closest('.meta-card').querySelector('[data-heading]').textContent = label || `Affiliation ${j + 1}`;
+      m.querySelectorAll(`[data-aff-label="${j}"]`).forEach(s => { s.textContent = label; });
+    }
+    updateMetaWarnings(m);
+  });
+
+  body.addEventListener('change', e => {
+    const el = e.target, f = el.dataset.f;
+    if (f === 'id' && el.dataset.af !== undefined) {
+      // Renaming an id renames the authors' references to it.
+      const af = metaEdit.affs[+el.dataset.af].v, old = affId(af), id = el.value.trim();
+      if (id === old) return;
+      if (!id || metaEdit.affs.some(x => x.v !== af && affId(x.v) === id)) {
+        el.value = old;
+        notify(id ? `Another affiliation already has the id ${id}` : 'An affiliation needs an id');
+        return;
+      }
+      setField(af, 'id', id, AFF_ORDER);
+      for (const a of metaEdit.authors) {
+        if (!(a.v instanceof Map)) continue;
+        for (const x of asList(a.v.get(affKeyOf(a.v)))) if (old && isRefTo(old)(x)) x.set('ref', id);
+      }
+      drawMeta(m, `#${el.id}`);
+      return;
+    }
+    if (el.type !== 'checkbox' || el.dataset.a === undefined) return;
+    const a = metaAuthor(+el.dataset.a);
+    if (f === 'corresponding') {
+      const attrs = a.get('attributes');
+      if (el.checked && attrs instanceof Map && attrs.has('corresponding')) attrs.set('corresponding', true);
+      else if (el.checked) setField(a, 'corresponding', true, AUTHOR_ORDER);
+      else {
+        a.delete('corresponding');
+        if (attrs instanceof Map) attrs.delete('corresponding');
+      }
+    } else if (f === 'aff') {
+      const key = affKeyOf(a), id = el.dataset.id;
+      let list = asList(a.get(key)).slice();
+      if (el.checked && !list.some(isRefTo(id))) list.push(new Map([['ref', id]]));
+      if (!el.checked) list = list.filter(x => !isRefTo(id)(x));
+      setField(a, key, list.length ? list : undefined, AUTHOR_ORDER);
+    } else if (f === 'role') {
+      const key = roleKeyOf(a), role = el.dataset.role;
+      let list = asList(a.get(key)).slice();
+      if (el.checked) list.push(role);
+      else list = list.filter(x => roleNorm(roleName(x)) !== roleNorm(role));
+      setField(a, key, list.length ? list : undefined, AUTHOR_ORDER);
+      const count = CREDIT_ROLES.filter(r => list.some(x => roleNorm(roleName(x)) === roleNorm(r))).length;
+      el.closest('details').querySelector('summary').textContent = `CRediT roles (${count})`;
+    }
+    updateMetaWarnings(m);
+  });
+
+  body.addEventListener('click', e => {
+    const b = e.target.closest('[data-act]');
+    if (!b) return;
+    const list = metaEdit.authors, affs = metaEdit.affs;
+    const i = +b.dataset.i, act = b.dataset.act;
+    if (act === 'author-up' || act === 'author-down') {
+      const to = act === 'author-up' ? i - 1 : i + 1;
+      [list[i], list[to]] = [list[to], list[i]];
+      drawMeta(m, `[data-act="${act}"][data-i="${to}"]`);
+    } else if (act === 'author-remove') {
+      list.splice(i, 1);
+      drawMeta(m, list.length ? `[data-act="author-remove"][data-i="${Math.min(i, list.length - 1)}"]` : '[data-act="author-add"]');
+    } else if (act === 'author-add') {
+      list.push({ v: new Map([['name', '']]), from: -1 });
+      drawMeta(m, `#meta-a${list.length - 1}-name`);
+    } else if (act === 'aff-add') {
+      let n = affs.length + 1;
+      while (affs.some(x => affId(x.v) === `aff${n}`)) n++;
+      affs.push({ v: new Map([['id', `aff${n}`], ['name', '']]), from: -1 });
+      drawMeta(m, `#meta-f${affs.length - 1}-name`);
+    } else if (act === 'aff-remove') {
+      const j = +b.dataset.j, id = affId(affs[j].v);
+      const users = id ? list.filter(a => a.v instanceof Map && asList(a.v.get(affKeyOf(a.v))).some(isRefTo(id))) : [];
+      if (users.length && !confirm(`${users.length} author${users.length === 1 ? ' refers' : 's refer'} to this affiliation. Remove it from ${users.length === 1 ? 'that author' : 'them'} as well?`)) return;
+      for (const a of users) {
+        const key = affKeyOf(a.v), left = asList(a.v.get(key)).filter(x => !isRefTo(id)(x));
+        setField(a.v, key, left.length ? left : undefined, AUTHOR_ORDER);
+      }
+      affs.splice(j, 1);
+      drawMeta(m, affs.length ? `[data-act="aff-remove"][data-j="${Math.min(j, affs.length - 1)}"]` : '[data-act="aff-add"]');
+    }
+  });
+
+  m.querySelector('#metaCancel').onclick = () => closeModal();
+  m.querySelector('#metaApply').onclick = () => {
+    const errorBox = m.querySelector('#metaError');
+    const problems = metaErrors();
+    if (source.value !== metaEdit.text) problems.unshift('The Markdown changed while this dialog was open. Cancel, then open it again.');
+    if (problems.length) {
+      errorBox.textContent = problems.join(' ');
+      errorBox.classList.remove('hidden');
+      return;
+    }
+    const next = writeMetadata(metaEdit.text, metaEdit.meta, ...metaNext());
+    metaEdit = null;
+    closeModal();
+    if (next === source.value) { notify('No changes to the metadata'); return; }
+    replaceSourceText(next);
+    notify('Metadata updated in the YAML front matter');
+  };
+}
+
+// Replaces the draft with `next`, changing only the text that differs, as
+// an edit the browser can undo (Ctrl/⌘+Z in the Markdown) where it allows.
+function replaceSourceText(next) {
+  const old = source.value;
+  let a = 0;
+  while (a < old.length && a < next.length && old[a] === next[a]) a++;
+  let b = 0;
+  while (b < old.length - a && b < next.length - a && old[old.length - 1 - b] === next[next.length - 1 - b]) b++;
+  const insert = next.slice(a, next.length - b);
+  const focus = document.activeElement;
+  let done = false;
+  if (source.offsetParent !== null) {
+    source.focus({ preventScroll: true });
+    source.setSelectionRange(a, old.length - b);
+    try { done = document.execCommand(insert ? 'insertText' : 'delete', false, insert); } catch { done = false; }
+    done = done && source.value === next; // execCommand fires input, which calls changed()
+  }
+  if (!done) {
+    source.value = next;
+    changed();
+  }
+  if (focus && focus !== source && document.contains(focus)) focus.focus({ preventScroll: true });
+}
+
+// ---------------------------------------------------------------------------
 // Files: Markdown, BibTeX and images
 // ---------------------------------------------------------------------------
 function loadBibText(text, name, from = '') {
@@ -1991,9 +2986,9 @@ function yamlScalar(raw) {
 // The bibliography named in YAML front matter (Pandoc's `bibliography:`
 // field), as a string or the first item of a list; null if there is none.
 function frontMatterBibliography(md) {
-  const fm = md.replace(/\r/g, '').match(/^---\n([\s\S]*?)\n(?:---|\.\.\.)[ \t]*(?:\n|$)/);
+  const fm = frontMatter(md);
   if (!fm) return null;
-  const field = fm[1].match(/^bibliography:[ \t]*(.*)$/m);
+  const field = fm.text.match(/^bibliography:[ \t]*(.*)$/m);
   if (!field) return null;
   let value = field[1].trim();
   if (value.startsWith('[')) {
@@ -2006,7 +3001,7 @@ function frontMatterBibliography(md) {
     // Block list on the following lines, indented or not (YAML allows
     // "bibliography:\n- refs.bib"); the field may end in a comment, and
     // blank or comment lines may come before the first item.
-    const item = fm[1].slice(field.index + field[0].length).match(/^\n(?:[ \t]*(?:#.*)?\n)*[ \t]*-[ \t]+(.+)/);
+    const item = fm.text.slice(field.index + field[0].length).match(/^\n(?:[ \t]*(?:#.*)?\n)*[ \t]*-[ \t]+(.+)/);
     value = item ? yamlScalar(item[1]) : '';
   }
   return value || null;
@@ -2578,7 +3573,7 @@ source.addEventListener('scroll', () => onPaneScroll(source));
 previewPane.addEventListener('scroll', () => onPaneScroll(previewPane));
 source.addEventListener('dblclick', alignPreviewToSource);
 preview.addEventListener('dblclick', e => {
-  if (e.target.closest('.block-editor')) return;
+  if (e.target.closest('.block-editor, .ms-edit')) return;
   if (previewEditable()) editBlock(e.target.closest('[data-line]'));
   else alignSourceToPreview(e.target);
 });
@@ -2628,6 +3623,7 @@ $('outline').addEventListener('mousedown', e => {
   if (e.target.closest('[data-line]')) e.preventDefault();
 });
 preview.addEventListener('click', e => {
+  if (e.target.closest('.ms-edit')) { metadataDialog(); return; }
   const link = e.target.closest('a[data-fragment], a[data-xref]');
   if (!link) return;
   e.preventDefault();
@@ -2636,6 +3632,8 @@ preview.addEventListener('click', e => {
   if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
 
+$('metaBtn').onclick = metadataDialog;
+$('metaBtn2').onclick = metadataDialog;
 $('citeBtn').onclick = citationPicker;
 $('citeBtnTop').onclick = citationPicker;
 $('bibBtn').onclick = () => $('bibFile').click();

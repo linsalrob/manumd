@@ -20,6 +20,7 @@ ManuMD is an early prototype. It edits one Markdown file at a time, and some thi
 - **Edit and preview:** Markdown beside a live preview, in split, edit-only, preview-only or focus view. In the preview you can double-click a paragraph to edit it in place.
 - **Text sizing:** use **A−** and **A+** to enlarge or shrink the Markdown and preview together for the current browser session.
 - **Citations:** search a BibTeX library and insert Pandoc citations such as `[@Smith2024]`. The preview formats them and builds the reference list.
+- **Authors and affiliations:** keep the title, authors, ORCID iDs and affiliations in the front matter, in Quarto's format, and edit them in a dialog. The preview shows a title block with numbered affiliations.
 - **Equations:** LaTeX math, typeset with KaTeX.
 - **PDF export:** print the preview, or save it as a PDF to send to collaborators.
 - **GitHub:** load a Markdown file from a repository, with its figures and bibliography, and save your changes back as a commit. Recent manuscript locations are remembered to make switching papers easy.
@@ -34,6 +35,7 @@ workspace
 editing
 markdown
 citations
+authors
 images
 github
 ```
