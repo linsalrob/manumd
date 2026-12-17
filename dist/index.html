@@ -94,6 +94,10 @@ a { color:#087eb5 }
 .preview th { background:#f2f6f8 }
 .references { border-top:1px solid var(--line); margin-top:35px; padding-top:18px }
 .references h2 { font-size:17px }
+.credit { border-top:1px solid var(--line); margin-top:35px; padding-top:18px }
+.credit h2 { font-size:17px }
+.credit.placed { border-top:0; margin-top:0; padding-top:0 }
+.credit p { font-size:13px; line-height:1.65 }
 .references.placed { border-top:0; margin-top:0; padding-top:0 }
 .references ol { padding-left:22px; font-size:12px; line-height:1.6 }
 .empty-preview { color:#788b98; font:13px Inter,system-ui,sans-serif; text-align:center; padding:25vh 20px }
@@ -1098,6 +1102,7 @@ const mapGet = (v, ...keys) => {
   for (const k of keys) if (v.has(k)) return v.get(k);
   return undefined;
 };
+const authorFlag = (a, key) => yamlTrue(mapGet(a, key)) || yamlTrue(mapGet(mapGet(a, 'attributes'), key));
 const asList = v => v === undefined || v === null ? [] : Array.isArray(v) ? v : [v];
 
 // ORCID iDs end in an ISO 7064 MOD 11-2 check character (0-9 or X).
@@ -1204,8 +1209,23 @@ function manuscriptMetadata(md) {
       if (EMAIL.test(email)) author.email = email;
       else warn(`${label}: ${email} is not an email address.`);
     }
-    author.corresponding = yamlTrue(mapGet(a, 'corresponding')) || yamlTrue(mapGet(mapGet(a, 'attributes'), 'corresponding'));
+    author.corresponding = authorFlag(a, 'corresponding');
     if (author.corresponding && !author.email) warn(`${label} is a corresponding author but has no email address.`);
+    // Quarto's attributes (issue #38), here or under attributes:.
+    author.equal = authorFlag(a, 'equal-contributor');
+    author.deceased = authorFlag(a, 'deceased');
+    const note = mapGet(a, 'note');
+    author.note = yamlText(note).trim();
+    if (note !== undefined && note !== null && !author.note) warn(`${label}: the note should be text.`);
+    // Roles: a name, a list of names, or a list of { role: degree }.
+    author.roles = [];
+    for (const r of asList(mapGet(a, 'roles', 'role'))) {
+      const pair = r instanceof Map && r.size === 1 ? [...r][0] : null;
+      const name = pair ? pair[0] : yamlText(r).trim();
+      if (!name || (pair && pair[1] !== null && !yamlText(pair[1]))) { warn(`${label}: a role should be a name, or a name and a degree such as "Conceptualization: lead".`); continue; }
+      const credit = CREDIT_ROLES.find(c => roleNorm(c) === roleNorm(name));
+      author.roles.push({ name: credit || name, credit: !!credit, degree: pair ? yamlText(pair[1]).trim() : '' });
+    }
     for (const af of asList(mapGet(a, 'affiliations', 'affiliation'))) {
       let key, aff;
       const ref = af instanceof Map && af.has('ref') ? yamlText(af.get('ref')).trim() : null;
@@ -1234,6 +1254,7 @@ function manuscriptMetadata(md) {
     meta.authors.push(author);
   });
   if (v.has(meta.authorKey) && v.get(meta.authorKey) !== null && !rawAuthors.length) warn('The author list is empty.');
+  if (meta.authors.filter(a => a.equal).length === 1) warn(`Only ${meta.authors.find(a => a.equal).name} is marked as an equal contributor; mark each author who contributed equally.`);
   for (const id of byId.keys()) {
     if (!used.has('id:' + id) && shared.some(a => yamlText(mapGet(a, 'id')).trim() === id)) warn(`The affiliation ${id} is not used by any author.`);
   }
@@ -1355,8 +1376,12 @@ function titleBlockHtml(meta, inline, showTitle) {
   let html = '';
   if (showTitle && meta.title) html += `<h1 class="ms-title">${inline(meta.title)}</h1>`;
   if (meta.subtitle) html += `<p class="ms-subtitle">${inline(meta.subtitle)}</p>`;
+  // Author notes are lettered a, b, c in order of first use; authors with
+  // the same note share its letter (as a shared present address would).
+  const notes = [...new Set(meta.authors.map(a => a.note).filter(Boolean))];
+  const letter = n => String.fromCharCode(97 + n % 26).repeat(1 + Math.floor(n / 26));
   if (meta.authors.length) {
-    const marks = a => [a.affiliations.join(','), a.corresponding ? '*' : ''].filter(Boolean).join(',');
+    const marks = a => [a.affiliations.join(','), a.corresponding ? '*' : '', a.equal ? '†' : '', a.deceased ? '‡' : '', a.note ? letter(notes.indexOf(a.note)) : ''].filter(Boolean).join(',');
     html += `<p class="ms-authors">${meta.authors.map(a => `<span class="ms-author">${esc(a.name)}${marks(a) ? `<sup>${esc(marks(a))}</sup>` : ''}${a.orcid ? `<a class="orcid" href="${safeUrl('https://orcid.org/' + a.orcid)}" target="_blank" rel="noopener" title="ORCID ${esc(a.orcid)}" aria-label="ORCID iD of ${esc(a.name)}: ${esc(a.orcid)}">${ORCID_ICON}</a>` : ''}</span>`).join(', ')}</p>`;
   }
   if (meta.affiliations.length) html += `<ol class="ms-affiliations">${meta.affiliations.map((a, n) => `<li><sup>${n + 1}</sup>${esc(a.text)}</li>`).join('')}</ol>`;
@@ -1364,7 +1389,28 @@ function titleBlockHtml(meta, inline, showTitle) {
   if (corr.length) {
     html += `<p class="ms-note"><sup>*</sup>Corresponding author${corr.length > 1 ? 's' : ''}: ${corr.map(a => esc(a.name) + (a.email ? ` (<a href="${safeUrl('mailto:' + a.email)}">${esc(a.email)}</a>)` : '')).join('; ')}</p>`;
   }
+  const equal = meta.authors.filter(a => a.equal);
+  if (equal.length) html += `<p class="ms-note"><sup>†</sup>${equal.length > 1 ? 'These authors' : 'This author'} contributed equally to this work.</p>`;
+  if (meta.authors.some(a => a.deceased)) html += '<p class="ms-note"><sup>‡</sup>Deceased.</p>';
+  html += notes.map((note, n) => `<p class="ms-note"><sup>${letter(n)}</sup>${inline(note)}</p>`).join('');
   return html;
+}
+
+// The CRediT author-contributions statement (issue #38): each role, in
+// CRediT's order and then any other roles, with the authors who had it and
+// their degree of contribution ("lead", "supporting") where given. Empty
+// when no author has a role.
+function creditHtml(meta) {
+  const byRole = new Map();
+  for (const name of CREDIT_ROLES) byRole.set(name, []);
+  for (const a of meta.authors) {
+    for (const r of a.roles) {
+      if (!byRole.has(r.name)) byRole.set(r.name, []);
+      byRole.get(r.name).push(esc(a.name) + (r.degree ? ` (${esc(r.degree)})` : ''));
+    }
+  }
+  const lines = [...byRole].filter(([, names]) => names.length).map(([role, names]) => `<strong>${esc(role)}:</strong> ${names.join(', ')}.`);
+  return lines.length ? `<p>${lines.join(' ')}</p>` : '';
 }
 
 // ---------------------------------------------------------------------------
@@ -1740,6 +1786,7 @@ function renderMarkdown(md, cited, top = true) {
       flushAll();
       html += `<div class="div-fence"${at(i)}></div>`;
       if (top && /(^|[\s{])#refs(?=[\s}]|$)/.test(div[1])) html += '<div class="refs-here"></div>';
+      if (top && /(^|[\s{])#credit(?=[\s}]|$)/.test(div[1])) html += '<div class="credit-here"></div>';
       continue;
     }
 
@@ -2155,6 +2202,14 @@ function updatePreview() {
   // The reference list goes where a ::: {#refs} div puts it, under the
   // manuscript's own heading as in Pandoc; otherwise at the end, under a
   // References heading.
+  // The author-contributions statement goes where a ::: {#credit} div
+  // puts it, under the manuscript's own heading, or else at the end of the
+  // manuscript, before a References section added there (issue #38).
+  const credit = creditHtml(manuscriptMetadata(text));
+  if (credit) {
+    html = html.includes('<div class="credit-here"></div>') ? html.replace('<div class="credit-here"></div>', () => `<section class="credit placed">${credit}</section>`)
+      : html + `<section class="credit"><h2>Author contributions</h2>${credit}</section>`;
+  }
   const list = `<ol>${found.map(k => `<li>${referenceHtml(library.byKey.get(k))}</li>`).join('')}</ol>`;
   const placed = html.includes('<div class="refs-here"></div>');
   if (found.length) {
@@ -2568,7 +2623,7 @@ const CREDIT_ROLES = ['Conceptualization', 'Data curation', 'Formal analysis', '
 const roleNorm = s => s.toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ').replace(/\band\b/g, ' ').replace(/\s+/g, ' ').trim();
 const roleName = r => r instanceof Map ? ([...r.keys()][0] || '') : yamlText(r);
 // New fields go in this order among the ones already there.
-const AUTHOR_ORDER = ['name', 'url', 'email', 'orcid', 'corresponding', 'attributes', 'affiliations', 'affiliation', 'roles', 'role'];
+const AUTHOR_ORDER = ['name', 'url', 'email', 'orcid', 'corresponding', 'attributes', 'note', 'affiliations', 'affiliation', 'roles', 'role'];
 const AFF_ORDER = ['id', 'name', 'department', 'group', 'address', 'city', 'region', 'state', 'postal-code', 'country', 'url'];
 
 function setField(map, key, value, order) {
@@ -2616,7 +2671,10 @@ function metaAuthorHtml(a, i, count) {
   else fields = `<p class="meta-fixed">The name is written in a form this dialog cannot edit. Edit it in the Markdown.</p>`;
   fields += input('orcid', 'ORCID iD', yamlText(v.get('orcid')), ' placeholder="0000-0002-1825-0097" spellcheck="false"');
   fields += input('email', 'Email', yamlText(v.get('email')), ' type="email" spellcheck="false"');
-  const corresponding = yamlTrue(v.get('corresponding')) || yamlTrue(mapGet(v.get('attributes'), 'corresponding'));
+  const note = v.get('note');
+  if (note === undefined || note === null || typeof note === 'string') fields += input('note', 'Note, e.g. a present address', yamlText(note));
+  else fields += '<p class="meta-fixed">The note is written in a form this dialog cannot edit. Edit it in the Markdown.</p>';
+  const flag = (f, text) => `<label class="meta-check"><input type="checkbox" data-a="${i}" data-f="${f}"${authorFlag(v, f) ? ' checked' : ''}>${text}</label>`;
 
   // Affiliations: shared ones by id, as tick boxes; others as written.
   const own = asList(v.get(affKeyOf(v)));
@@ -2633,7 +2691,7 @@ function metaAuthorHtml(a, i, count) {
   const others = roles.map(roleName).filter(r => !CREDIT_ROLES.some(c => roleNorm(c) === roleNorm(r)));
   const roleCount = CREDIT_ROLES.filter(has).length;
   return `<li class="meta-card" data-card="${i}">${head}<div class="meta-grid">${fields}</div>
-    <label class="meta-check"><input type="checkbox" data-a="${i}" data-f="corresponding"${corresponding ? ' checked' : ''}>Corresponding author</label>
+    <div>${flag('corresponding', 'Corresponding author')}${flag('equal-contributor', 'Contributed equally')}${flag('deceased', 'Deceased')}</div>
     <fieldset><legend>Affiliations</legend>${affs}</fieldset>
     <details><summary>CRediT roles (${roleCount})</summary><div class="meta-roles">${CREDIT_ROLES.map(r => `<label class="meta-check"><input type="checkbox" data-a="${i}" data-f="role" data-role="${esc(r)}"${has(r) ? ' checked' : ''}>${esc(r)}</label>`).join('')}</div>
     ${others.length ? `<p class="meta-fixed">Other roles, kept as they are: ${others.map(esc).join('; ')}</p>` : ''}</details></li>`;
@@ -2774,13 +2832,22 @@ function metadataDialog() {
     }
     if (el.type !== 'checkbox' || el.dataset.a === undefined) return;
     const a = metaAuthor(+el.dataset.a);
-    if (f === 'corresponding') {
+    if (f === 'corresponding' || f === 'equal-contributor' || f === 'deceased') {
+      // Kept where it is already written. A new corresponding mark goes on
+      // the author, as in Quarto's examples; the others go under
+      // attributes:, where Quarto documents them.
       const attrs = a.get('attributes');
-      if (el.checked && attrs instanceof Map && attrs.has('corresponding')) attrs.set('corresponding', true);
-      else if (el.checked) setField(a, 'corresponding', true, AUTHOR_ORDER);
-      else {
-        a.delete('corresponding');
-        if (attrs instanceof Map) attrs.delete('corresponding');
+      if (el.checked) {
+        if (attrs instanceof Map && attrs.has(f)) attrs.set(f, true);
+        else if (a.has(f) || f === 'corresponding') setField(a, f, true, AUTHOR_ORDER);
+        else if (attrs instanceof Map) attrs.set(f, true);
+        else setField(a, 'attributes', new Map([[f, true]]), AUTHOR_ORDER);
+      } else {
+        a.delete(f);
+        if (attrs instanceof Map) {
+          attrs.delete(f);
+          if (!attrs.size) a.delete('attributes');
+        }
       }
     } else if (f === 'aff') {
       const key = affKeyOf(a), id = el.dataset.id;

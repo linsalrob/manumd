@@ -67,13 +67,55 @@ If the manuscript's first heading is the same as the `title` (as in `# Example r
 | `orcid` | An ORCID iD such as `"0000-0002-1825-0097"`. Put it in quotes. ManuMD checks its final check digit (which can be `X`) and links it to `https://orcid.org/`. |
 | `corresponding` | `true` for a corresponding author. Quarto also accepts it under `attributes:`, and so does ManuMD. Several authors can be corresponding authors. |
 | `affiliations` | A list. Each item is `ref: <id>` to an affiliation in the top-level `affiliations` list, an affiliation written in place (with `name`, `city` and so on), or just a name such as `- Flinders University`. |
-| `roles` | Contributor roles, for example the [CRediT](https://credit.niso.org/) roles. ManuMD keeps them but does not show them yet. |
+| `attributes` | `equal-contributor: true` and `deceased: true`, as Quarto documents them. ManuMD also accepts them directly on the author, as it does `corresponding`. |
+| `note` | A note about the author, such as a present address. |
+| `roles` (or `role`) | Contributor roles: a role, a list of roles, or a list of roles with their degree, such as `- conceptualization: lead`. The 14 [CRediT](https://credit.niso.org/) roles are recognised however they are written (`Writing – original draft`, `writing-original-draft`). |
 
-Any other field, such as `url`, `note` or `attributes: {equal-contributor: true}`, is kept in the file as written and passed on to Quarto or Pandoc, but not shown in the preview.
+Any other field, such as `url` or `acknowledgements`, is kept in the file as written and passed on to Quarto or Pandoc, but not shown in the preview.
 
 **Affiliations.** The top-level `affiliations` list holds affiliations shared between authors. Each has an `id`, which authors refer to with `ref`, and any of `name`, `department`, `group`, `address`, `city`, `state` (or `region`), `postal-code` and `country`. The preview joins them in that order.
 
 ManuMD treats two affiliations as the same only when they have the same `id`, or when they are written in place with exactly the same text. It never merges affiliations because their names look alike: two spellings of a university are two affiliations until you give them one `id`.
+
+## Author notes and the contribution statement
+
+Beside each author's affiliation numbers and `*`, the title block marks:
+
+- `†` an equal contributor, with the note "These authors contributed equally to this work.";
+- `‡` a deceased author, with the note "Deceased.";
+- a letter for an author's `note`, with the note's text below. Authors with the same note, such as a shared present address, share its letter.
+
+```yaml
+author:
+  - name: Alex Example
+    attributes:
+      equal-contributor: true
+    note: "Present address: Example Institute, Melbourne, Australia"
+    roles:
+      - conceptualization: lead
+      - Writing – original draft
+  - name: Sam Example
+    attributes:
+      equal-contributor: true
+    roles:
+      - Conceptualization
+      - Software
+```
+
+From the authors' roles, the preview builds an author-contributions statement. It lists each CRediT role in CRediT's order, then any other roles, with the authors who had them and their degree:
+
+> **Conceptualization:** Alex Example (lead), Sam Example. **Software:** Sam Example. **Writing – original draft:** Alex Example.
+
+Full names are used rather than initials, which can be the same for two authors. The statement goes where you put an empty `{#credit}` div, under your own heading:
+
+```markdown
+## Author contributions
+
+::: {#credit}
+:::
+```
+
+Without one, it goes at the end of the manuscript under an **Author contributions** heading, before a reference list added there. Like the `{#refs}` div, `{#credit}` is ManuMD's: Pandoc and Quarto leave the div empty, and make their own statement only where a journal template does (Quarto's JATS output, for example, lists each author's CRediT roles).
 
 ## Warnings
 
@@ -84,7 +126,9 @@ Problems are listed in a yellow box under the title block, and counted in the st
 - a corresponding author with no email address;
 - a `ref` to an affiliation id that is not defined, and an affiliation that no author uses;
 - two affiliations with the same id;
-- an author with no name.
+- an author with no name;
+- only one author marked as an equal contributor;
+- a role that is not a name, or a name and a degree.
 
 The warnings, the **Edit authors** button and the YAML are not printed when you export a PDF; the title block is.
 
@@ -95,7 +139,7 @@ If the front matter can't be read at all (for example, a value containing a colo
 Open it with **✎ Authors** under Quick actions, **Edit authors** under Manuscript tools in the right-hand panel, or the **Edit authors** button on the title block in the preview. It shows:
 
 - **Title.**
-- **Authors**, one card each, with their name, ORCID iD and email, a **Corresponding author** tick box, a tick box for each shared affiliation, and the 14 CRediT roles under **CRediT roles**. The **↑** and **↓** buttons move an author up or down, and **Remove** removes them. **＋ Add author** adds one at the end.
+- **Authors**, one card each, with their name, ORCID iD, email and note, **Corresponding author**, **Contributed equally** and **Deceased** tick boxes, a tick box for each shared affiliation, and the 14 CRediT roles under **CRediT roles**. The **↑** and **↓** buttons move an author up or down, and **Remove** removes them. **＋ Add author** adds one at the end.
 - **Affiliations**, the shared list, with the institution, department, city, state or region, country and id. **＋ Add affiliation** adds one with a new id such as `aff1`; tick it for each of its authors. Changing an id changes the authors' references to it too. Removing an affiliation that authors use removes it from them, after asking.
 
 Warnings for the edited metadata are shown at the bottom of the dialog as you type. **Apply** writes the changes into the front matter; **Cancel** or {kbd}`Esc` discards them.
@@ -104,7 +148,7 @@ Apply changes only what you edited:
 
 - The front matter's other keys (`bibliography`, `abstract`, pandoc-crossref settings and anything else), and the comments between them, are left exactly as they were. So is everything below the front matter.
 - Only the entries that changed (`title`, `author` and `affiliations`) are rewritten. Within them, an author or affiliation that did not change keeps its original lines, comments included: moving an author moves their lines unchanged.
-- Fields the dialog doesn't show, such as `url`, `note` or an `equal-contributor` attribute, are kept.
+- Fields the dialog doesn't show, such as `url`, are kept. A new **Contributed equally** or **Deceased** mark is written under `attributes:`, where Quarto documents it; one already written directly on the author is changed there.
 - An author or affiliation the dialog edits is written in the standard form shown in the example above, with ORCID iDs in quotes. Comments inside that one entry are not kept.
 
 If the manuscript has no front matter, Apply adds it at the top. The change shows in the commit dot like any other edit, and is saved with the draft and committed to GitHub with it. In most browsers {kbd}`Ctrl+Z` ({kbd}`⌘+Z` on a Mac) in the Markdown undoes it.
