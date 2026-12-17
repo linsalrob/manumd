@@ -2441,9 +2441,16 @@ function numberCrossrefs(md) {
   }
 
   // Sections are numbered by their place among the headings, as in 2.1.
-  // A heading in a box is still a section, as it is in Pandoc.
+  // A heading in a box, at any depth of nesting, is still a section, as it
+  // is in Pandoc; one in a block quote is not.
+  const inBoxesOnly = h => {
+    for (let el = h.parentElement; el !== preview; el = el.parentElement) {
+      if (!el || !el.matches('aside.scientific-box')) return false;
+    }
+    return true;
+  };
   const levels = [];
-  for (const h of preview.querySelectorAll(':scope > h1, :scope > h2, :scope > h3, :scope > h4, :scope > h5, :scope > h6, :scope > .scientific-box > :is(h1, h2, h3, h4, h5, h6)')) {
+  for (const h of [...preview.querySelectorAll('h1, h2, h3, h4, h5, h6')].filter(inBoxesOnly)) {
     if (h.dataset.unnumbered) continue;
     const level = +h.tagName[1];
     levels.length = level;
