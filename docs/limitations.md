@@ -25,11 +25,12 @@ ManuMD is an early prototype. These are the main things it doesn't do, or does d
 - **KaTeX, not LaTeX.** Most LaTeX math works, but not every package. Equations need an internet connection the first time.
 - **Front matter.** ManuMD reads the title, authors and affiliations (see [Authors and affiliations](authors.md)), the `bibliography:` field and a few pandoc-crossref settings, such as `figureTitle` and `figPrefix`. Other front matter, such as the abstract, is not shown in the preview, and front matter without a title, authors or affiliations is shown as text.
 - **Author metadata: the common cases.** The title block shows names, affiliations, ORCID iDs, corresponding authors, equal contributors, deceased authors and author notes, and the preview builds a CRediT contribution statement from the roles. There is no anonymised version for double-blind review yet. ManuMD reads the YAML that metadata usually uses, not every YAML feature; see [Supported YAML](authors.md#supported-yaml).
+- **Quarto cross-references.** The preview numbers pandoc-crossref labels (`{#fig:x}`, `@fig:x`), not Quarto's (`{#fig-x}`, `@fig-x`). See [Cross-references in Quarto](journal-formats.md#cross-references-in-quarto).
 
 ## PDF export
 
 - **Through the print dialog.** **Export PDF** opens the browser's print dialog. Choose to save as a PDF there; ManuMD can't download a PDF directly.
-- **The preview's style.** The PDF uses the preview's fixed author–year citation style and layout, not a journal template. There is no Word (.docx) export. Use Pandoc for both.
+- **The preview's style.** The PDF uses the preview's fixed author–year citation style and layout, not a journal template. There is no Word (.docx), JATS or LaTeX export. Use Quarto or Pandoc for these: see [From ManuMD to a journal's format](journal-formats.md).
 - **A simple title block.** The title, authors and affiliations from the front matter are printed as the preview shows them; the rest of the front matter is left out.
 
 ## Other
