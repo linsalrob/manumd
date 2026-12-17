@@ -806,6 +806,11 @@ function yamlPlainValue(text, line) {
   return text;
 }
 
+// Folds a value written over several lines, as YAML does for plain and
+// quoted values: a line break and the spaces around it become one space,
+// and each further (blank) line a line break.
+const yamlFold = s => s.replace(/[ \t]*(\n[ \t]*)+/g, br => br.split('\n').length > 2 ? '\n'.repeat(br.split('\n').length - 2) : ' ');
+
 // Parses a flow collection or scalar, e.g. [a, "b, c", {ref: x}].
 function yamlFlow(s, line) {
   let i = 0;
@@ -857,19 +862,17 @@ function yamlFlow(s, line) {
       const m = /^"((?:[^"\\]|\\.)*)"/s.exec(s.slice(i));
       if (!m) fail('a quoted value has no closing "');
       i += m[0].length;
-      return yamlUnquoteDouble(m[1].replace(/[ \t]*\n[ \t]*/g, ' '), line);
+      return yamlUnquoteDouble(yamlFold(m[1]), line);
     }
     if (s[i] === "'") {
       const m = /^'((?:[^']|'')*)'/s.exec(s.slice(i));
       if (!m) fail("a quoted value has no closing '");
       i += m[0].length;
-      return m[1].replace(/''/g, "'").replace(/[ \t]*\n[ \t]*/g, ' ');
+      return yamlFold(m[1]).replace(/''/g, "'");
     }
     const m = (inMap ? /^(?:[^,\[\]{}:#]|:(?=[^\s,\[\]{}])|(?<=\S)#)*/ : /^(?:[^,\[\]{}#]|(?<=\S)#)*/).exec(s.slice(i));
     i += m[0].length;
-    // A plain value over several lines folds as YAML does: one line break
-    // becomes a space, and each further (blank) line a line break.
-    const text = m[0].trim().replace(/[ \t]*(\n[ \t]*)+/g, br => br.split('\n').length > 2 ? '\n'.repeat(br.split('\n').length - 2) : ' ');
+    const text = yamlFold(m[0].trim());
     if (/:([ \t]|$)/.test(text) && !inMap) {
       // {a: b} is a mapping; "a: b" inside a list is a single-pair mapping.
       const k = yamlKey(text, line);
