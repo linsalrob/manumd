@@ -7,11 +7,11 @@ Both read ManuMD's Markdown, citations and front matter, but they differ in two 
 | | Quarto | Pandoc |
 | --- | --- | --- |
 | Authors and affiliations ([Authors and affiliations](authors.md)) | Read in full | Need a small filter, which keeps the names only |
-| Cross-references written as ManuMD shows them (`@fig:profile`, `{#fig:profile}`) | Not read: Quarto uses `@fig-profile` | Read, with the pandoc-crossref filter |
+| Cross-references | Quarto's own (`@fig-profile`, `{#fig-profile}`); not pandoc-crossref's | pandoc-crossref's (`@fig:profile`, `{#fig:profile}`), with the filter |
 | Journal templates | Many, from [quarto-journals](https://github.com/quarto-journals) | Through your own template |
 | JATS XML | With authors, affiliations, ORCID iDs and CRediT roles | Names only, with the filter |
 
-If the paper has no cross-references, Quarto is the simpler choice. If it uses ManuMD's cross-references, use Pandoc, or see [Cross-references in Quarto](#cross-references-in-quarto).
+ManuMD's preview numbers both styles of cross-reference. Write Quarto's labels if you will use Quarto, and pandoc-crossref's if you will use Pandoc; see [Cross-references in Quarto](#cross-references-in-quarto).
 
 The commands below were run on the example manuscript in [Authors and affiliations](authors.md) with Quarto 1.9.38 (which includes Pandoc 3.8.3), and with Pandoc 3.13 and pandoc-crossref 0.3.26, all from conda-forge. Other versions may differ.
 
@@ -60,9 +60,10 @@ This gives superscript affiliation numbers, numbered affiliations and the corres
 
 ### Cross-references in Quarto
 
-Quarto has its own cross-references and does not read pandoc-crossref labels. It treats `@fig:profile` as a citation, so the Word file shows `(fig:profile?)`, and the Typst PDF fails with "key `fig:profile` does not exist in the bibliography". There are two ways round this:
+Quarto has its own cross-references, with a hyphen where pandoc-crossref has a colon: `{#fig-profile}` on the figure and `@fig-profile` in the text. ManuMD's preview numbers these as Quarto does (see [Quarto's labels](markdown.md#quartos-labels)), so for a paper you will render with Quarto, write Quarto's labels.
 
-- **Write Quarto's labels:** `{#fig-profile}` on the figure and `@fig-profile` in the text, with a hyphen instead of a colon. Quarto numbers these, but ManuMD's preview does not: it shows them as text or as a missing citation.
+Quarto does not read pandoc-crossref labels. It treats `@fig:profile` as a citation, so the Word file shows `(fig:profile?)`, and the Typst PDF fails with "key `fig:profile` does not exist in the bibliography". For a paper already written with pandoc-crossref labels, either change them to Quarto's (`fig:` to `fig-`, and so on, in both the labels and the references), or:
+
 - **Run pandoc-crossref inside Quarto,** by giving its full path in the front matter (a bare `pandoc-crossref` is looked for in the paper's folder and not found):
 
   ```yaml
