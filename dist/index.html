@@ -809,7 +809,14 @@ function yamlPlainValue(text, line) {
 // Parses a flow collection or scalar, e.g. [a, "b, c", {ref: x}].
 function yamlFlow(s, line) {
   let i = 0;
-  const ws = () => { while (i < s.length && /\s/.test(s[i])) i++; };
+  // Whitespace, and comments: a # after whitespace runs to the line's end.
+  const ws = () => {
+    for (;;) {
+      while (i < s.length && /\s/.test(s[i])) i++;
+      if (s[i] !== '#' || (i && !/\s/.test(s[i - 1]))) return;
+      while (i < s.length && s[i] !== '\n') i++;
+    }
+  };
   const fail = msg => { throw new YamlError(msg, line); };
   const value = inMap => {
     ws();
@@ -939,15 +946,18 @@ function yamlParseValue(lines, from, to, firstRest) {
       // A flow collection may continue over the following lines.
       // A quote starts a quoted value only at the start of one (after
       // [ { , or :), so the apostrophe in [Jane O'Brien] is plain text.
-      let s = text, depth = 0, quote = null, last = '';
+      // Comments (# after whitespace) are skipped to the end of their line.
+      let s = text, depth = 0, quote = null, last = '', prev = ' ', comment = false;
       const balance = str => {
-        for (let k = 0; k < str.length; k++) {
+        for (let k = 0; k < str.length; prev = str[k++]) {
           const c = str[k];
+          if (comment) { if (c === '\n') comment = false; continue; }
           if (quote) {
             if (quote === '"' && c === '\\') k++;
             else if (c === quote) { quote = null; last = c; }
             continue;
           }
+          if (c === '#' && /\s/.test(prev)) { comment = true; continue; }
           if ((c === '"' || c === "'") && (!last || '[{,:'.includes(last))) { quote = c; continue; }
           if (c === '[' || c === '{') depth++;
           else if (c === ']' || c === '}') depth--;
@@ -1036,20 +1046,23 @@ function yamlParseValue(lines, from, to, firstRest) {
 
   const value = valueAfter(firstRest, 0, from);
   if (skip()) fail('unexpected text: check the indentation');
-  // Item ranges run to the line before the next item, or the value's end.
+  // Item ranges run to the line before the next item, or the entry's end
+  // (so a trailing indented comment stays with the last item).
   const info = value && yamlItemRanges.get(value);
-  if (info) info.ends = info.starts.map((s, k) => k + 1 < info.starts.length ? info.starts[k + 1] - 1 : lastContent);
+  if (info) info.ends = info.starts.map((s, k) => k + 1 < info.starts.length ? info.starts[k + 1] - 1 : to);
   return value;
 }
 
 // Splits front matter into its top-level entries. An entry runs from its
-// "key:" line to its last content line; blank and comment lines after it
-// belong to no entry, so rewriting an entry keeps them.
+// "key:" line to its last indented line; blank lines and unindented
+// comments after it belong to no entry, so rewriting an entry keeps them.
+// An indented line starting with # stays in the entry: it may be text in a
+// block scalar (| or >), which only the value's parser can tell.
 function yamlEntries(lines) {
   const entries = [];
   let cur = null;
   lines.forEach((line, n) => {
-    if (/^\s*(#.*)?$/.test(line)) return;
+    if (!line.trim() || /^#/.test(line) || (!cur && /^\s*#/.test(line))) return;
     if (/^ *\t/.test(line)) throw new YamlError('indent with spaces, not tabs', n);
     const kv = /^\S/.test(line) && !/^-([ \t]|$)/.test(line) ? yamlKey(line, n) : null;
     if (kv) {
