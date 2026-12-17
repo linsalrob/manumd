@@ -867,7 +867,9 @@ function yamlFlow(s, line) {
     }
     const m = (inMap ? /^(?:[^,\[\]{}:#]|:(?=[^\s,\[\]{}])|(?<=\S)#)*/ : /^(?:[^,\[\]{}#]|(?<=\S)#)*/).exec(s.slice(i));
     i += m[0].length;
-    const text = m[0].trim();
+    // A plain value over several lines folds as YAML does: one line break
+    // becomes a space, and each further (blank) line a line break.
+    const text = m[0].trim().replace(/[ \t]*(\n[ \t]*)+/g, br => br.split('\n').length > 2 ? '\n'.repeat(br.split('\n').length - 2) : ' ');
     if (/:([ \t]|$)/.test(text) && !inMap) {
       // {a: b} is a mapping; "a: b" inside a list is a single-pair mapping.
       const k = yamlKey(text, line);
@@ -2586,6 +2588,9 @@ function metaAuthor(i) {
   return a.v;
 }
 const affId = a => yamlText(mapGet(a, 'id')).trim();
+// Ids of affiliations written inside author entries: shared ones must differ.
+const inlineAffIds = () => metaEdit.authors.flatMap(a => a.v instanceof Map ? asList(a.v.get(affKeyOf(a.v))) : [])
+  .filter(x => x instanceof Map && !x.has('ref')).map(affId).filter(Boolean);
 const isRefTo = id => x => x instanceof Map && x.has('ref') && yamlText(x.get('ref')).trim() === id;
 const affKeyOf = a => a instanceof Map && a.has('affiliation') && !a.has('affiliations') ? 'affiliation' : 'affiliations';
 const roleKeyOf = a => a instanceof Map && a.has('role') && !a.has('roles') ? 'role' : 'roles';
@@ -2665,8 +2670,9 @@ function metaErrors() {
   const ids = metaEdit.affs.filter(af => af.v instanceof Map).map(af => affId(af.v));
   const errors = [];
   if (ids.some(id => !id)) errors.push('Give every affiliation an id.');
-  const dup = ids.filter((id, n) => id && ids.indexOf(id) !== n);
-  if (dup.length) errors.push(`Each affiliation needs its own id: ${[...new Set(dup)].join(', ')} is used more than once.`);
+  const all = [...ids, ...inlineAffIds()];
+  const dup = all.filter((id, n) => id && all.indexOf(id) !== n);
+  if (dup.length) errors.push(`Each affiliation needs its own id: ${[...new Set(dup)].join(', ')} is used more than once (counting affiliations written inside author entries).`);
   return errors;
 }
 
@@ -2750,7 +2756,7 @@ function metadataDialog() {
       // Renaming an id renames the authors' references to it.
       const af = metaEdit.affs[+el.dataset.af].v, old = affId(af), id = el.value.trim();
       if (id === old) return;
-      if (!id || metaEdit.affs.some(x => x.v !== af && affId(x.v) === id)) {
+      if (!id || metaEdit.affs.some(x => x.v !== af && affId(x.v) === id) || inlineAffIds().includes(id)) {
         el.value = old;
         notify(id ? `Another affiliation already has the id ${id}` : 'An affiliation needs an id');
         return;
@@ -2808,7 +2814,8 @@ function metadataDialog() {
       drawMeta(m, `#meta-a${list.length - 1}-name`);
     } else if (act === 'aff-add') {
       let n = affs.length + 1;
-      while (affs.some(x => affId(x.v) === `aff${n}`)) n++;
+      const taken = new Set([...affs.map(x => affId(x.v)), ...inlineAffIds()]);
+      while (taken.has(`aff${n}`)) n++;
       affs.push({ v: new Map([['id', `aff${n}`], ['name', '']]), from: -1 });
       drawMeta(m, `#meta-f${affs.length - 1}-name`);
     } else if (act === 'aff-remove') {
