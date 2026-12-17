@@ -203,6 +203,9 @@ a { color:#087eb5 }
 .ms-affiliations { list-style:none; padding:0; margin:6px 0; font:12px/1.6 Inter,system-ui,sans-serif; color:#405a6a }
 .preview .ms-note { font:12px/1.6 Inter,system-ui,sans-serif; color:#405a6a; margin:6px 0 }
 .ms-edit { position:absolute; top:2px; right:0 }
+.anon-banner { margin:0 0 18px; padding:10px 12px; border:1px solid #ffbf47; border-left-width:4px; border-radius:8px; background:#fff8e8; color:#172433; font:12px/1.55 Inter,system-ui,sans-serif }
+.anon-banner .button { margin-left:6px }
+.anon-toggle.on { background:#fff3d6; border-color:#ffbf47; color:#172433 }
 .ms-warnings { margin:10px 0; padding:8px 12px 8px 28px; border:1px solid #ffbf47; border-left-width:4px; border-radius:8px; background:#fff8e8; color:#172433; font:12px/1.5 Inter,system-ui,sans-serif; white-space:normal }
 .front-matter .ms-warnings { margin:0 0 8px }
 .ms-yaml { margin-top:8px; font:11px Inter,system-ui,sans-serif; color:#7a8b98 }
@@ -275,7 +278,7 @@ td .block-editor { margin:0 }
 @page { margin:20mm 18mm }
 @media print {
   html, body { background:#fff; height:auto }
-  .topbar, .sidebar, .inspector, .docbar, .toolbar, .source-pane, .pane-label, .statusbar, .notice, #modalRoot, .front-matter, .ms-warnings, .ms-yaml, .ms-edit { display:none!important }
+  .topbar, .sidebar, .inspector, .docbar, .toolbar, .source-pane, .pane-label, .statusbar, .notice, #modalRoot, .front-matter, .ms-warnings, .ms-yaml, .ms-edit, .anon-banner { display:none!important }
   .preview .title-block .ms-title, .preview .ms-authors { padding-right:0 }
   .orcid { print-color-adjust:exact; -webkit-print-color-adjust:exact }
   .layout, .main, .editor-split { display:block!important; height:auto; min-height:0 }
@@ -319,6 +322,7 @@ td .block-editor { margin:0 }
         <button class="button" id="downloadBtn">⇩ Download</button>
         <button class="button" id="pdfBtn2" title="Print the preview or save it as a PDF">⎙ Export PDF</button>
         <button class="button" id="metaBtn" title="Edit the title, authors and affiliations">✎ Authors</button>
+        <button class="button anon-toggle" id="anonBtn" data-anon-toggle aria-pressed="false" title="Hide the authors and affiliations in the preview and PDF, for double-blind review">◌ Anonymise</button>
       </div>
     </section>
     <div class="separator"></div>
@@ -396,6 +400,7 @@ td .block-editor { margin:0 }
       <strong style="font-size:12px;color:#354e5d">Authors and affiliations</strong>
       <p>Keep the title, authors, ORCID iDs, corresponding authors and affiliations in the YAML front matter, in the Quarto format. The preview shows them as a title block with numbered affiliations.</p>
       <button id="metaBtn2" class="button small" style="margin-top:10px">Edit authors</button>
+      <button id="anonBtn2" class="button small anon-toggle" data-anon-toggle aria-pressed="false" style="margin-top:10px" title="Hide the authors and affiliations in the preview and PDF, for double-blind review">Anonymise</button>
     </div>
     <div class="card">
       <strong style="font-size:12px;color:#354e5d">Images and figures</strong>
@@ -1376,6 +1381,7 @@ function titleBlockHtml(meta, inline, showTitle) {
   let html = '';
   if (showTitle && meta.title) html += `<h1 class="ms-title">${inline(meta.title)}</h1>`;
   if (meta.subtitle) html += `<p class="ms-subtitle">${inline(meta.subtitle)}</p>`;
+  if (anonymised) return html; // the title only (issue #39)
   // Author notes are lettered a, b, c in order of first use; authors with
   // the same note share its letter (as a shared present address would).
   const notes = [...new Set(meta.authors.map(a => a.note).filter(Boolean))];
@@ -1739,10 +1745,14 @@ function renderMarkdown(md, cited, top = true) {
   if (fm) {
     const meta = manuscriptMetadata(md);
     const yaml = esc(fm.text);
-    const warnings = list => list.length ? `<ul class="ms-warnings" role="note">${list.map(w => `<li>${esc(w)}</li>`).join('')}</ul>` : '';
-    if (meta.structured) {
+    // In the anonymised view (issue #39) warnings, which name authors, are
+    // kept for the status bar's count but not shown, and the YAML is left out.
+    const warnings = list => list.length ? `<ul class="ms-warnings" role="note"${anonymised ? ' hidden' : ''}>${list.map(w => `<li>${esc(w)}</li>`).join('')}</ul>` : '';
+    if (anonymised && !meta.structured) {
+      html += `<div class="front-matter"${at(0)}>${warnings(meta.error ? [meta.error] : [])}YAML front matter (hidden in the anonymised view)</div>`;
+    } else if (meta.structured) {
       const titleLine = meta.title ? firstHeadingLine(lines, fm.end + 1, meta.title) : -1;
-      const rest = `${warnings(meta.warnings)}<details class="ms-yaml"><summary>YAML front matter</summary><pre>${yaml}</pre></details>`;
+      const rest = `${warnings(meta.warnings)}${anonymised ? '' : `<details class="ms-yaml"><summary>YAML front matter</summary><pre>${yaml}</pre></details>`}`;
       const edit = '<button type="button" class="ms-edit button small">Edit authors</button>';
       if (titleLine >= 0) byline = { line: titleLine, html: `<header class="title-block moved"${at(0)} data-moved="1">${edit}${titleBlockHtml(meta, inline, false)}${rest}</header>` };
       else html += `<header class="title-block"${at(0)}>${edit}${titleBlockHtml(meta, inline, true)}${rest}</header>`;
@@ -2215,7 +2225,7 @@ function updatePreview() {
   // The author-contributions statement goes where a ::: {#credit} div
   // puts it, under the manuscript's own heading, or else at the end of the
   // manuscript, before a References section added there (issue #38).
-  const credit = creditHtml(manuscriptMetadata(text));
+  const credit = anonymised ? '' : creditHtml(manuscriptMetadata(text));
   if (credit) {
     html = html.includes('<div class="credit-here"></div>') ? html.replace('<div class="credit-here"></div>', () => `<section class="credit placed">${credit}</section>`)
       : html + `<section class="credit"><h2>Author contributions</h2>${credit}</section>`;
@@ -2226,6 +2236,7 @@ function updatePreview() {
     html = placed ? html.replace('<div class="refs-here"></div>', () => `<section class="references placed">${list}</section>`)
       : html + `<section class="references"><h2>References</h2>${list}</section>`;
   }
+  if (anonymised) html = ANON_BANNER + html;
   preview.innerHTML = html;
   const { missing: missingRefs, mixed: mixedRefs } = numberCrossrefs(text);
   // Neither Quarto nor pandoc-crossref reads the other's labels (issue #45).
@@ -2688,6 +2699,33 @@ function insertCitation(key) {
 // that changed (see writeMetadata). The change goes through the editor's
 // undo history where the browser allows, and marks the draft as changed.
 // ---------------------------------------------------------------------------
+// ---------------------------------------------------------------------------
+// Anonymised view (issue #39), for double-blind review. It changes only what
+// the preview and the printed PDF show: the title block keeps the title, and
+// the authors, affiliations, ORCID iDs, emails, notes, the contribution
+// statement and the YAML are left out. The Markdown, the stored draft and
+// GitHub are never changed. It is a setting for this tab, kept in its
+// sessionStorage so a reload keeps it.
+// ---------------------------------------------------------------------------
+const SESSION_ANON = 'manumd-anonymise';
+let anonymised = (() => { try { return sessionStorage.getItem(SESSION_ANON) === 'on'; } catch { return false; } })();
+const ANON_BANNER = `<div class="anon-banner" role="note"><strong>Anonymised view.</strong> The authors, affiliations, ORCID iDs, emails, notes and contribution statement from the front matter are hidden here and in the exported PDF. The Markdown is unchanged. The text itself can still identify you: check acknowledgements, funding, self-citations (“our previous work”), file names, figures and links before you submit. <button type="button" class="button small" data-anon-off>Show authors</button></div>`;
+
+function setAnonymised(on) {
+  anonymised = on;
+  try {
+    if (on) sessionStorage.setItem(SESSION_ANON, 'on');
+    else sessionStorage.removeItem(SESSION_ANON);
+  } catch { /* storage unavailable: the setting lasts until reload */ }
+  for (const b of document.querySelectorAll('[data-anon-toggle]')) {
+    b.setAttribute('aria-pressed', on);
+    b.classList.toggle('on', on);
+  }
+  finishBlockEdit(true, false);
+  updatePreview();
+  notify(on ? 'Anonymised view: authors and affiliations are hidden in the preview and PDF' : 'Authors shown again');
+}
+
 const CREDIT_ROLES = ['Conceptualization', 'Data curation', 'Formal analysis', 'Funding acquisition', 'Investigation', 'Methodology', 'Project administration', 'Resources', 'Software', 'Supervision', 'Validation', 'Visualization', 'Writing – original draft', 'Writing – review & editing'];
 const roleNorm = s => s.toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ').replace(/\band\b/g, ' ').replace(/\s+/g, ' ').trim();
 const roleName = r => r instanceof Map ? ([...r.keys()][0] || '') : yamlText(r);
@@ -3052,7 +3090,7 @@ async function exportPdf() {
   await Promise.all([...preview.querySelectorAll('img')].map(img => img.decode().catch(() => {})));
   await document.fonts.ready;
   const title = document.title;
-  document.title = docName.replace(/\.(md|markdown|txt)$/i, '') || title;
+  document.title = (docName.replace(/\.(md|markdown|txt)$/i, '') || title) + (anonymised ? '-anonymised' : '');
   window.print();
   document.title = title;
 }
@@ -3754,7 +3792,7 @@ source.addEventListener('scroll', () => onPaneScroll(source));
 previewPane.addEventListener('scroll', () => onPaneScroll(previewPane));
 source.addEventListener('dblclick', alignPreviewToSource);
 preview.addEventListener('dblclick', e => {
-  if (e.target.closest('.block-editor, .ms-edit')) return;
+  if (e.target.closest('.block-editor, .ms-edit, .anon-banner')) return;
   if (previewEditable()) editBlock(e.target.closest('[data-line]'));
   else alignSourceToPreview(e.target);
 });
@@ -3805,6 +3843,7 @@ $('outline').addEventListener('mousedown', e => {
 });
 preview.addEventListener('click', e => {
   if (e.target.closest('.ms-edit')) { metadataDialog(); return; }
+  if (e.target.closest('[data-anon-off]')) { setAnonymised(false); return; }
   const link = e.target.closest('a[data-fragment], a[data-xref]');
   if (!link) return;
   e.preventDefault();
@@ -3815,6 +3854,7 @@ preview.addEventListener('click', e => {
 
 $('metaBtn').onclick = metadataDialog;
 $('metaBtn2').onclick = metadataDialog;
+document.querySelectorAll('[data-anon-toggle]').forEach(b => { b.onclick = () => setAnonymised(!anonymised); });
 $('citeBtn').onclick = citationPicker;
 $('citeBtnTop').onclick = citationPicker;
 $('bibBtn').onclick = () => $('bibFile').click();
@@ -3919,6 +3959,7 @@ $('docName').textContent = docName;
 restoreGithub();
 setFontScale(1);
 setSyncScroll(syncScroll);
+document.querySelectorAll('[data-anon-toggle]').forEach(b => { b.setAttribute('aria-pressed', anonymised); b.classList.toggle('on', anonymised); });
 renderFileList();
 renderRefList();
 updatePreview();
