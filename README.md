@@ -74,3 +74,7 @@ The Sphinx toolchain is used only for the documentation; the app itself stays de
 ## Hosted version
 
 Each push to `main` that changes `dist/` publishes the app to GitHub Pages at <https://linsalrob.github.io/manumd/> via `.github/workflows/pages.yml`. The hosted page is the same static file: drafts, bibliography and tokens stay in your browser exactly as they do locally.
+
+## Citing ManuMD
+
+If you use ManuMD in your research, please cite it. The citation metadata is in [`CITATION.cff`](CITATION.cff): GitHub's **Cite this repository** button, in the repository's About panel, turns it into APA or BibTeX. Each release is archived on Zenodo with its own DOI.

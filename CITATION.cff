@@ -1,0 +1,33 @@
+cff-version: 1.2.0
+message: "If you use ManuMD, please cite it using the metadata below."
+title: "ManuMD: a local-first Markdown editor for research manuscripts"
+abstract: >-
+  ManuMD is a browser-based editor for writing research manuscripts in
+  Markdown. It shows a live preview with citations from a BibTeX library,
+  numbered figures, tables, equations and sections (pandoc-crossref and
+  Quarto styles), LaTeX equations, and a title block built from Quarto-style
+  author and affiliation metadata with ORCID iDs, author notes and a CRediT
+  contribution statement. Manuscripts can be loaded from and committed to
+  GitHub, exported as PDF, and anonymised for double-blind review. ManuMD
+  is a single static HTML file with no server: drafts stay in the browser,
+  and the Markdown passes unchanged to Pandoc or Quarto for journal formats.
+type: software
+authors:
+  - family-names: "Edwards"
+    given-names: "Robert"
+    affiliation: "Flinders University"
+    orcid: "https://orcid.org/0000-0001-8383-8949"
+repository-code: "https://github.com/linsalrob/manumd"
+url: "https://linsalrob.github.io/manumd/"
+license: MIT
+version: "0.1.0"
+date-released: "2026-12-17"
+keywords:
+  - Markdown
+  - scientific writing
+  - manuscript
+  - Pandoc
+  - Quarto
+  - citations
+  - BibTeX
+  - CRediT
