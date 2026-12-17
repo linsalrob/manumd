@@ -22,6 +22,15 @@ url: "https://linsalrob.github.io/manumd/"
 license: MIT
 version: "0.1.0"
 date-released: "2026-12-17"
+# The concept DOI, which always resolves to the latest release.
+doi: 10.5281/zenodo.25322182
+identifiers:
+  - type: doi
+    value: 10.5281/zenodo.25322182
+    description: "All versions of ManuMD (resolves to the latest release)."
+  - type: doi
+    value: 10.5281/zenodo.25322183
+    description: "ManuMD v0.1.0."
 keywords:
   - Markdown
   - scientific writing

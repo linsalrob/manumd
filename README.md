@@ -1,5 +1,7 @@
 # ManuMD
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25322182.svg)](https://doi.org/10.5281/zenodo.25322182)
+
 ManuMD is a local-first Markdown writing prototype for research manuscripts.
 
 **Documentation:** <https://manumd.readthedocs.io/>, built from [`docs/`](docs/). Co-authors new to GitHub can start with [Editing a paper with co-authors](docs/collaborating.md).
@@ -77,4 +79,4 @@ Each push to `main` that changes `dist/` publishes the app to GitHub Pages at <h
 
 ## Citing ManuMD
 
-If you use ManuMD in your research, please cite it. The citation metadata is in [`CITATION.cff`](CITATION.cff): GitHub's **Cite this repository** button, in the repository's About panel, turns it into APA or BibTeX. Each release is archived on Zenodo with its own DOI.
+If you use ManuMD in your research, please cite it. The citation metadata is in [`CITATION.cff`](CITATION.cff): GitHub's **Cite this repository** button, in the repository's About panel, turns it into APA or BibTeX. Each release is archived on Zenodo. To cite ManuMD in general, use the DOI for all versions, [10.5281/zenodo.25322182](https://doi.org/10.5281/zenodo.25322182), which always resolves to the latest release. To cite the exact version you used, use that release's DOI, listed on the Zenodo record; for v0.1.0 it is [10.5281/zenodo.25322183](https://doi.org/10.5281/zenodo.25322183).
