@@ -45,6 +45,7 @@ github
 :caption: Guides
 
 collaborating
+journal-formats
 ```
 
 ```{toctree}

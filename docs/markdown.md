@@ -192,4 +192,4 @@ ManuMD's preview is for writing, not for the final layout. To make a Word or PDF
 pandoc paper.md --citeproc --bibliography references.bib --csl journal.csl -o paper.docx
 ```
 
-The citation syntax, front matter and math in ManuMD are all Pandoc's, so the same file works unchanged. If the front matter names the bibliography, you can leave out `--bibliography`. If the paper uses cross-references, add `--filter pandoc-crossref` before `--citeproc`. See [Cross-references](#cross-references).
+The citation syntax, front matter and math in ManuMD are all Pandoc's, so the same file works. If the front matter names the bibliography, you can leave out `--bibliography`. If the paper uses cross-references, add `--filter pandoc-crossref` before `--citeproc`. See [Cross-references](#cross-references). If the front matter has structured authors (see [Authors and affiliations](authors.md)), add `--lua-filter quarto-authors.lua`, or use Quarto. [From ManuMD to a journal's format](journal-formats.md) has tested commands for Word, PDF, JATS and journal templates, with both Pandoc and Quarto.
