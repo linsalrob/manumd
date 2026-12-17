@@ -1436,9 +1436,16 @@ function parseCitationItems(content) {
   return items.some(x => !x) ? null : items;
 }
 
-// pandoc-crossref labels: fig:, tbl:, eq: and sec:. "@Fig:x" capitalises
-// the prefix. These are cross-references, never citations.
-const XREF_KEY = /^(fig|tbl|eq|sec):/i;
+// Cross-reference labels: pandoc-crossref's fig:, tbl:, eq: and sec:, and
+// Quarto's fig-, tbl-, eq- and sec- (issue #45). "@Fig:x" capitalises the
+// prefix. These are cross-references, never citations: Quarto too treats
+// any key with one of its prefixes as a cross-reference.
+const XREF_KEY = /^(fig|tbl|eq|sec)[:-]/i;
+const XREF_LABEL = kind => new RegExp(`^${kind}[:-]`);
+// The kind (fig, tbl, eq, sec) and style of a label: 'quarto' for fig-x,
+// 'crossref' (pandoc-crossref) for fig:x.
+const xrefKind = label => label.match(/^[a-z]+/i)[0].toLowerCase();
+const xrefStyle = label => label[xrefKind(label).length] === '-' ? 'quarto' : 'crossref';
 
 // A cross-reference is a placeholder until the preview is rendered, because
 // a reference can come before the figure it names (see numberCrossrefs).
@@ -1454,7 +1461,9 @@ function renderCitation(content, cited) {
   if (!items) return null;
   // A prefix written in the brackets replaces pandoc-crossref's own:
   // [Panel @fig:1] is "Panel 1".
-  const xref = ({ prefix, suppress, key, locator }) => (prefix ? esc(prefix) + ' ' : '') + crossrefHtml([{ key, suppress: suppress || !!prefix }]) + (locator ? ', ' + esc(locator) : '');
+  // Quarto drops a locator after a cross-reference: [@fig-a, left] is
+  // "Figure 1".
+  const xref = ({ prefix, suppress, key, locator }) => (prefix ? esc(prefix) + ' ' : '') + crossrefHtml([{ key, suppress: suppress || !!prefix }]) + (locator && xrefStyle(key) === 'crossref' ? ', ' + esc(locator) : '');
   if (items.every(x => XREF_KEY.test(x.key))) {
     const parts = [];
     for (const x of items) {
@@ -1508,7 +1517,7 @@ function renderInline(text, cited) {
   // followed by a non-space, the closing $ preceded by a non-space and not
   // followed by a digit (so "$100 and $1" is not math). \$ is a literal $.
   const math = s => s
-    .replace(/(?<!\\)\$\$([\s\S]+?)\$\$(?:[ \t]*\{#(eq:[^\s{}]+)[^{}\n]*\})?/g, (m, tex, label) => hold(equationHtml(mathHtml(plain(tex), true), label && plain(label)), plain(m)))
+    .replace(/(?<!\\)\$\$([\s\S]+?)\$\$(?:[ \t]*\{#(eq[:-][^\s{}]+)[^{}\n]*\})?/g, (m, tex, label) => hold(equationHtml(mathHtml(plain(tex), true), label && plain(label)), plain(m)))
     .replace(/(?<![\\$])\$(?![\s$])((?:\\.|[^$\\])+?)(?<!\s)\$(?!\d)/g, (m, tex) => hold(mathHtml(plain(tex), false), plain(m)))
     .replace(/\\\$/g, '$');
 
@@ -1556,8 +1565,8 @@ function renderInline(text, cited) {
     return html ? hold(html, whole) : whole;
   });
 
-  // pandoc-crossref references in the text, without brackets: @fig:1, @Fig:1.
-  t = t.replace(/(^|[^\w@])(-?)@((?:fig|tbl|eq|sec|Fig|Tbl|Eq|Sec):[\w:.#$%&+?<>~/-]*\w)/g, (m, before, suppress, key) => before + hold(crossrefHtml([{ key, suppress: !!suppress }]), m.slice(before.length)));
+  // Cross-references in the text, without brackets: @fig:1, @Fig:1, @fig-1.
+  t = t.replace(/(^|[^\w@])(-?)@((?:fig|tbl|eq|sec|Fig|Tbl|Eq|Sec)[:-][\w:.#$%&+?<>~/-]*\w)/g, (m, before, suppress, key) => before + hold(crossrefHtml([{ key, suppress: !!suppress }]), m.slice(before.length)));
 
   // Tokens can nest (math or code inside a link label), so restore until none remain.
   let html = renderEmphasis(esc(t));
@@ -1572,7 +1581,7 @@ function mathHtml(tex, display) {
   return `<span class="math${display ? ' display' : ''}" data-tex="${esc(tex.trim())}">${esc(delim + tex + delim)}</span>`;
 }
 
-// Display math labelled {#eq:x}: pandoc-crossref numbers it on the right.
+// Display math labelled {#eq:x} or {#eq-x}: numbered on the right.
 function equationHtml(math, label) {
   if (!label) return math;
   return `<span class="equation" data-label="${esc(label)}" data-anchor="${esc(slug(label))}">${math}<span class="eq-number"></span></span>`;
@@ -1601,7 +1610,8 @@ function startsBlock(lines, n) {
 const TABLE_CAPTION = /^\s*(?:[Tt]able)?:\s/;
 
 // A table caption's attributes for the table's block, and its <caption>.
-// A {#tbl:x} label at the end of the caption is pandoc-crossref's.
+// A {#tbl:x} (pandoc-crossref) or {#tbl-x} (Quarto) label at the end of the
+// caption numbers the table.
 // A caption after the table maps to its own source lines (lineAttr), so
 // editing it in the preview edits the caption.
 function tableCaption(caption, inline, lineAttr) {
@@ -1611,19 +1621,19 @@ function tableCaption(caption, inline, lineAttr) {
   const id = attrs && attrs[1].match(/#([^\s}]+)/);
   if (attrs) text = text.slice(0, attrs.index);
   return {
-    attrs: id ? ` data-anchor="${esc(slug(id[1]))}"${/^tbl:/.test(id[1]) ? ` data-label="${esc(id[1])}"` : ''}` : '',
+    attrs: id ? ` data-anchor="${esc(slug(id[1]))}"${XREF_LABEL('tbl').test(id[1]) ? ` data-label="${esc(id[1])}"` : ''}` : '',
     html: `<caption${lineAttr}><span class="xref-title"></span>${inline(text)}</caption>`
   };
 }
 
 // Pandoc makes an image that is alone in its paragraph into a figure, with
-// the image's text as its caption (the figure legend). A {#fig:x} label is
-// pandoc-crossref's, which numbers the figure.
+// the image's text as its caption (the figure legend). A {#fig:x} label
+// (pandoc-crossref) or {#fig-x} (Quarto) numbers the figure.
 const FIGURE = /^!\[((?:[^\[\]]|\[[^\[\]]*\])+)\]\(\s*<?[^)\s>]+>?(?:\s+"[^"]*")?\s*\)(\{[^{}\n]*\})?$/;
 
 function figureHtml(text, fig, inline, lineAttr) {
   const id = fig[2] && fig[2].match(/#([^\s}]+)/);
-  const label = id && /^fig:/.test(id[1]) ? ` data-label="${esc(id[1])}"` : '';
+  const label = id && XREF_LABEL('fig').test(id[1]) ? ` data-label="${esc(id[1])}"` : '';
   return `<figure${lineAttr}${label}>${inline(text)}<figcaption><span class="xref-title"></span>${inline(fig[1])}</figcaption></figure>`;
 }
 
@@ -1767,7 +1777,7 @@ function renderMarkdown(md, cited, top = true) {
         // data-end marks the closing line, which text after $$ may share
         // with the next paragraph (see blockSourceRange).
         let rest = lines[close].slice(closeAt + 2).trim();
-        const label = rest.match(/^\{#(eq:[^\s{}]+)[^{}]*\}/);
+        const label = rest.match(/^\{#(eq[:-][^\s{}]+)[^{}]*\}/);
         if (label) rest = rest.slice(label[0].length).trim();
         html += `<div class="math-block"${at(i)}${top ? ` data-end="${close}"` : ''}>${equationHtml(mathHtml(body, true), label && label[1])}</div>`;
         // Text after the closing $$ on the same line starts the next paragraph.
@@ -1814,7 +1824,7 @@ function renderMarkdown(md, cited, top = true) {
       const text = attrs ? h[2].slice(0, attrs.index) : h[2];
       const explicit = attrs && attrs[1].match(/#([^\s}]+)/);
       const anchor = explicit ? explicit[1] : slug(text.replace(/[*_`]/g, ''));
-      const label = explicit && /^sec:/.test(explicit[1]) ? ` data-label="${esc(explicit[1])}"` : '';
+      const label = explicit && XREF_LABEL('sec').test(explicit[1]) ? ` data-label="${esc(explicit[1])}"` : '';
       const unnumbered = attrs && /(^|\s)(-|\.unnumbered)(?=\s|$)/.test(attrs[1]) ? ' data-unnumbered="1"' : '';
       html += `<h${level}${at(i)} data-anchor="${esc(slug(anchor))}"${label}${unnumbered}>${inline(text)}</h${level}>`;
       if (byline && byline.line === i) { html += byline.html; byline = null; }
@@ -2228,7 +2238,9 @@ function updatePreview() {
   }
   if (anonymised) html = ANON_BANNER + html;
   preview.innerHTML = html;
-  const missingRefs = numberCrossrefs(text);
+  const { missing: missingRefs, mixed: mixedRefs } = numberCrossrefs(text);
+  // Neither Quarto nor pandoc-crossref reads the other's labels (issue #45).
+  const MIXED_REFS = 'Both Quarto (fig-x) and pandoc-crossref (fig:x) labels are used; Quarto and Pandoc each number only one style';
   invalidateScrollMap();
   renderOutline();
   typesetMath();
@@ -2241,13 +2253,14 @@ function updatePreview() {
   $('charCount').textContent = `${source.value.length} characters`;
   const citeStatus = $('citeStatus');
   const metaWarnings = [...preview.querySelectorAll('.ms-warnings li')].map(li => li.textContent);
-  citeStatus.className = missing.length || missingRefs.length || metaWarnings.length ? 'status-warn' : '';
+  citeStatus.className = missing.length || missingRefs.length || mixedRefs || metaWarnings.length ? 'status-warn' : '';
   citeStatus.textContent = [
     missing.length ? `${missing.length} citation key${missing.length === 1 ? '' : 's'} not in bibliography` : '',
     missingRefs.length ? `${missingRefs.length} cross-reference${missingRefs.length === 1 ? '' : 's'} not found` : '',
+    mixedRefs ? 'mixed cross-reference styles' : '',
     metaWarnings.length ? `${metaWarnings.length} metadata warning${metaWarnings.length === 1 ? '' : 's'}` : ''
   ].filter(Boolean).join(' · ');
-  citeStatus.title = [...missing, ...missingRefs, ...metaWarnings].join(', ');
+  citeStatus.title = [...missing, ...missingRefs, ...(mixedRefs ? [MIXED_REFS] : []), ...metaWarnings].join(', ');
 }
 
 // pandoc-crossref settings from the front matter, with its defaults. A
@@ -2275,25 +2288,61 @@ function crossrefOptions(md) {
     tbl: { prefix: words('tblPrefix', ['tbl.', 'tbls.']), title: one('tableTitle', 'Table') },
     eq: { prefix: words('eqnPrefix', ['eq.', 'eqns.']) },
     sec: { prefix: words('secPrefix', ['sec.', 'secs.']) },
-    delim: one('titleDelim', ':')
+    delim: one('titleDelim', ':'),
+    quarto: quartoCrossrefOptions(fm)
   };
 }
 
+// Quarto's cross-reference settings (issue #45), from the crossref: map in
+// the front matter, with Quarto's defaults. Quarto's prefixes are the
+// same for one reference or several.
+function quartoCrossrefOptions(fm) {
+  const o = {
+    fig: { prefix: 'Figure', title: 'Figure' },
+    tbl: { prefix: 'Table', title: 'Table' },
+    eq: { prefix: 'Equation' },
+    sec: { prefix: 'Section' },
+    delim: ':'
+  };
+  if (!fm) return o;
+  let map = null;
+  try {
+    const e = yamlEntries(fm.lines).find(x => x.key === 'crossref');
+    map = e && yamlParseValue(fm.lines, e.start, e.end, e.rest);
+  } catch (err) {
+    if (!(err instanceof YamlError)) throw err;
+  }
+  if (!(map instanceof Map)) return o;
+  const text = key => map.has(key) && map.get(key) !== null && !(map.get(key) instanceof Map) && !Array.isArray(map.get(key)) ? yamlText(map.get(key)) : null;
+  for (const kind of ['fig', 'tbl', 'eq', 'sec']) {
+    if (text(kind + '-prefix') !== null) o[kind].prefix = text(kind + '-prefix');
+    if (o[kind].title !== undefined && text(kind + '-title') !== null) o[kind].title = text(kind + '-title');
+  }
+  if (text('title-delim') !== null) o.delim = text('title-delim');
+  return o;
+}
+
 // Numbers labelled figures, tables, equations and sections as
-// pandoc-crossref does, in the order they appear, and fills in the
-// references to them. Returns the labels that were referenced but not found.
+// pandoc-crossref or Quarto does, in the order they appear, and fills in
+// the references to them. Returns the labels that were referenced but not
+// found, and whether both styles of label are used (mixed).
 function numberCrossrefs(md) {
   const opts = crossrefOptions(md);
   const refs = [...preview.querySelectorAll('.xref')];
+  // pandoc-crossref captions are numbered only when the paper uses it;
+  // Quarto always numbers a labelled figure, table or equation.
   const on = opts.named || refs.length > 0;
   const numbers = new Map();
+  const styles = new Set();
   const count = { fig: 0, tbl: 0, eq: 0 };
-  for (const el of preview.querySelectorAll('figure[data-label], [data-label^="tbl:"], .equation[data-label]')) {
-    const label = el.dataset.label, kind = label.slice(0, label.indexOf(':'));
+  for (const el of preview.querySelectorAll('figure[data-label], [data-label^="tbl:"], [data-label^="tbl-"], .equation[data-label]')) {
+    const label = el.dataset.label, kind = xrefKind(label), quarto = xrefStyle(label) === 'quarto';
+    styles.add(xrefStyle(label));
     const n = ++count[kind];
     if (!numbers.has(label)) numbers.set(label, String(n));
-    if (!on) continue;
+    if (!on && !quarto) continue;
     if (kind === 'eq') el.querySelector('.eq-number').textContent = `(${n})`;
+    else if (quarto) el.querySelector('.xref-title').textContent = `${opts.quarto[kind].title}\u00a0${n}${opts.quarto.delim} `;
     else el.querySelector('.xref-title').textContent = `${opts[kind].title} ${n}${opts.delim} `;
   }
   // Sections are numbered by their place among the headings, as in 2.1.
@@ -2305,6 +2354,7 @@ function numberCrossrefs(md) {
     for (let k = 0; k < level - 1; k++) levels[k] = levels[k] || 0;
     levels[level - 1] = (levels[level - 1] || 0) + 1;
     if (h.dataset.label && !numbers.has(h.dataset.label)) numbers.set(h.dataset.label, levels.join('.'));
+    if (h.dataset.label) styles.add(xrefStyle(h.dataset.label));
   }
   const missing = [];
   const link = (label, text) => {
@@ -2318,18 +2368,33 @@ function numberCrossrefs(md) {
   for (const el of refs) {
     // References of one kind, case and suppression share a prefix, and
     // three or more consecutive numbers become a range: "figs. 1-3".
+    // Quarto gives each reference its own prefix, with no ranges: "Figure 1,
+    // Figure 2, Figure 3".
     const runs = [];
     for (const raw of el.dataset.refs.split(' ')) {
       const suppress = raw.startsWith('-'), key = raw.replace(/^-/, '');
       const label = key.replace(XREF_KEY, k => k.toLowerCase());
-      const kind = label.slice(0, label.indexOf(':')), cap = /^[A-Z]/.test(key);
+      const kind = xrefKind(label), style = xrefStyle(label), cap = /^[A-Z]/.test(key);
+      styles.add(style);
       const last = runs[runs.length - 1];
-      if (last && last.kind === kind && last.suppress === suppress && last.cap === cap) last.labels.push(label);
-      else runs.push({ kind, suppress, cap, labels: [label] });
+      if (style === 'crossref' && last && last.style === style && last.kind === kind && last.suppress === suppress && last.cap === cap) last.labels.push(label);
+      else runs.push({ kind, style, suppress, cap, labels: [label] });
     }
     const parts = [];
     for (const run of runs) {
       if (parts.length) parts.push(', ');
+      if (run.style === 'quarto') {
+        const n = numbers.get(run.labels[0]);
+        let prefix = run.suppress ? '' : opts.quarto[run.kind].prefix;
+        if (run.cap) prefix = prefix.replace(/^\S/, c => c.toUpperCase());
+        if (prefix && n) parts.push(prefix + '\u00a0');
+        if (n) parts.push(link(run.labels[0], n));
+        else {
+          missing.push(run.labels[0]);
+          parts.push(missingXref(run.labels[0]));
+        }
+        continue;
+      }
       if (!run.suppress) {
         let prefix = opts[run.kind].prefix[run.labels.length > 1 ? 1 : 0];
         if (run.cap) prefix = prefix.replace(/(^|\s)\S/g, c => c.toUpperCase());
@@ -2346,11 +2411,7 @@ function numberCrossrefs(md) {
         if (k) parts.push(', ');
         if (!item.n) {
           missing.push(item.label);
-          const span = document.createElement('span');
-          span.className = 'cite-missing';
-          span.title = 'No figure, table, equation or section has this label';
-          span.textContent = `¿${item.label}?`;
-          parts.push(span);
+          parts.push(missingXref(item.label));
           return;
         }
         const span = item.to && +item.to.n - +item.n;
@@ -2363,7 +2424,15 @@ function numberCrossrefs(md) {
     }
     el.replaceChildren(...parts);
   }
-  return [...new Set(missing)];
+  return { missing: [...new Set(missing)], mixed: styles.size > 1 };
+}
+
+function missingXref(label) {
+  const span = document.createElement('span');
+  span.className = 'cite-missing';
+  span.title = 'No figure, table, equation or section has this label';
+  span.textContent = `¿${label}?`;
+  return span;
 }
 
 function schedulePreview() {

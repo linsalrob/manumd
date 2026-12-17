@@ -100,7 +100,7 @@ bibliography: references.bib
 
 ## Cross-references
 
-[pandoc-crossref](https://lierdakil.github.io/pandoc-crossref/) is a Pandoc filter that numbers figures, tables, equations and sections, and turns references to them into numbers. The preview does the same.
+[pandoc-crossref](https://lierdakil.github.io/pandoc-crossref/) is a Pandoc filter that numbers figures, tables, equations and sections, and turns references to them into numbers. The preview does the same. It also numbers Quarto's cross-references, which use a hyphen instead of a colon; see [Quarto's labels](#quartos-labels).
 
 Give the item a label that starts with `fig:`, `tbl:`, `eq:` or `sec:`:
 
@@ -147,6 +147,36 @@ To make the final paper, add the filter before the citation processor:
 ```bash
 pandoc paper.md --filter pandoc-crossref --citeproc -o paper.docx
 ```
+
+### Quarto's labels
+
+[Quarto](https://quarto.org/docs/authoring/cross-references.html) has its own cross-references, with a hyphen where pandoc-crossref has a colon: `{#fig-entropy}`, `{#tbl-reads}`, `{#eq-shannon}` and `{#sec-methods}`, referred to as `@fig-entropy` and so on. The preview numbers these as Quarto 1.11 does, which differs from pandoc-crossref in a few ways:
+
+| You type | The preview shows |
+|---|---|
+| `@fig-entropy` or `[@fig-entropy]` | Figure 1 |
+| `[@fig-a; @fig-b; @fig-c]` | Figure 1, Figure 2, Figure 3. Each reference has its own prefix, and there are no ranges. |
+| `[-@fig-entropy]` | 1 |
+| `[Panel @fig-entropy]` | Panel 1 |
+| `[@fig-entropy, left]` | Figure 1. Quarto leaves out text after the label. |
+| `@tbl-reads`, `@eq-shannon`, `@sec-methods` | Table 1, Equation 1, Section 2 |
+
+Labelled figures and tables are always numbered in their captions, as `Figure 1: Entropy across the genome.`, whether or not the text refers to them. Section references are numbered even without Quarto's `number-sections: true`.
+
+Quarto's settings go in a `crossref` map in the front matter:
+
+```yaml
+---
+crossref:
+  fig-title: Fig          # caption label, default "Figure"; also tbl-title
+  fig-prefix: Fig.        # in references; also tbl-prefix, eq-prefix, sec-prefix
+  title-delim: "."        # after the number in a caption, default ":"
+---
+```
+
+Quarto does not read pandoc-crossref labels, and pandoc-crossref does not read Quarto's. A manuscript that uses both is numbered in the preview, but the status bar warns "mixed cross-reference styles". See [Cross-references in Quarto](journal-formats.md#cross-references-in-quarto).
+
+Any citation key that starts with `fig-`, `tbl-`, `eq-` or `sec-` is read as a cross-reference, as Quarto reads it. Quarto's other cross-references, such as subfigures, callouts (`#nte-`), theorems (`#thm-`) and code listings (`#lst-`), are not numbered in the preview.
 
 ## Comments
 
