@@ -916,21 +916,42 @@ function yamlParseValue(lines, from, to, firstRest) {
       }
       while (body.length && body[body.length - 1] === '') body.pop();
       // Literal (|) keeps line breaks; folded (>) joins lines with spaces
-      // and keeps a break for each blank line. A "+" chomp is read as clip.
-      let out = h[1] === '|' ? body.join('\n')
-        : body.reduce((acc, l, k) => !k ? l : l === '' ? acc + '\n' : body[k - 1] === '' ? acc + l : acc + ' ' + l, '');
+      // and keeps a break for each blank line. Around a more-indented line
+      // a folded scalar keeps its breaks as written, as YAML does. A "+"
+      // chomp is read as clip.
+      let out = body[0] || '';
+      if (h[1] === '|') out = body.join('\n');
+      else {
+        const more = l => /^[ \t]/.test(l);
+        for (let k = 1; k < body.length; k++) {
+          const l = body[k];
+          if (l === '') { out += '\n'; continue; }
+          let j = k - 1;
+          while (j >= 0 && body[j] === '') j--;
+          if (more(l) || (j >= 0 && more(body[j]))) out += '\n' + l;
+          else out += k - 1 > j ? l : ' ' + l;
+        }
+      }
       if (chomp === '-' || !out) return out;
       return out + '\n';
     }
     if (text[0] === '[' || text[0] === '{') {
       // A flow collection may continue over the following lines.
-      let s = text, depth = 0, quote = null;
+      // A quote starts a quoted value only at the start of one (after
+      // [ { , or :), so the apostrophe in [Jane O'Brien] is plain text.
+      let s = text, depth = 0, quote = null, last = '';
       const balance = str => {
-        for (const c of str) {
-          if (quote) { if (c === quote) quote = null; }
-          else if (c === '"' || c === "'") quote = c;
-          else if (c === '[' || c === '{') depth++;
+        for (let k = 0; k < str.length; k++) {
+          const c = str[k];
+          if (quote) {
+            if (quote === '"' && c === '\\') k++;
+            else if (c === quote) { quote = null; last = c; }
+            continue;
+          }
+          if ((c === '"' || c === "'") && (!last || '[{,:'.includes(last))) { quote = c; continue; }
+          if (c === '[' || c === '{') depth++;
           else if (c === ']' || c === '}') depth--;
+          if (!/\s/.test(c)) last = c;
         }
       };
       balance(s);
