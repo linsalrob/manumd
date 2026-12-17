@@ -178,6 +178,75 @@ Quarto does not read pandoc-crossref labels, and pandoc-crossref does not read Q
 
 Any citation key that starts with `fig-`, `tbl-`, `eq-` or `sec-` is read as a cross-reference, as Quarto reads it. Quarto's other cross-references, such as subfigures, callouts (`#nte-`), theorems (`#thm-`) and code listings (`#lst-`), are not numbered in the preview.
 
+## Scientific boxes
+
+A box sets a protocol, a worked example, a definition or a set of guidelines apart from the text, numbered as Box 1, Box 2 and so on. It is a Pandoc fenced div with the class `scientific-box` and a label that starts with `box:`:
+
+````markdown
+As @box:checklist shows, each run is recorded.
+
+::: {#box:checklist .scientific-box}
+
+**A checklist for each run.**
+
+1. Record the command, its inputs and the software versions.
+2. Keep the output next to the command that made it.
+
+:::
+````
+
+Click **▢** in the toolbar to put a box around the selected lines. The box can hold any Markdown: paragraphs, lists, links, equations, citations and code blocks.
+
+**The title.** The bold first paragraph is the box's title. The preview puts **Box 1.** before it. A box with no bold first paragraph gets a **Box 1.** line at the top. If the title already starts with "Box" and a number (`**Box 1. A checklist.**`), the preview adds nothing, and warns if the number is not the box's place in the manuscript.
+
+**Numbering.** Boxes are numbered in the order they appear, separately from figures and tables. Moving, adding or deleting a box renumbers the others and the references to them. The Markdown itself never changes. These boxes are not numbered, but are still framed:
+
+- a box without an id, `::: {.scientific-box}`;
+- a box whose id doesn't start with `box:`;
+- a labelled box marked `{#box:x .scientific-box -}` or `.unnumbered`.
+
+**References.**
+
+| You type | The preview shows |
+|---|---|
+| `@box:checklist` or `[@box:checklist]` | Box 1 |
+| `[@box:checklist; @box:protocol]` | Box 1, Box 2 |
+| `Box [-@box:checklist]` | Box 1. The `-` leaves out the word "Box". |
+| `[Panel @box:checklist]` | Panel 1. Your own word replaces "Box". |
+| `[@box:checklist; @Smith2020]` | (Box 1; Smith, 2020). The citation is kept. |
+
+Each number links to its box. A reference that matches no numbered box, such as `@box:nope`, is shown in red as `¿box:nope?` and counted in the status bar. An ordinary link, `[the checklist](#box:checklist)`, also goes to the box.
+
+`box:` is ManuMD's own label. Neither Quarto nor pandoc-crossref numbers boxes: for the final paper, use the `scientific-box.lua` filter described in [Scientific boxes in Pandoc and Quarto](journal-formats.md#scientific-boxes-in-pandoc-and-quarto). There is no Quarto-style `box-` label, because Quarto lets a paper define its own cross-reference types, and a `box-` label could clash with one.
+
+**Literal Markdown in a box.** To show Markdown as text, such as an extract from an instructions file, put it in a code block inside the box. Use a longer fence (four backticks) if the extract has code blocks of its own:
+
+`````markdown
+::: {#box:agent .scientific-box}
+
+**Extract from `AGENTS.md`.**
+
+````markdown
+## Identity and authority
+- Use distinct, least-privilege identities.
+- Literal syntax stays literal: `:::`, `@box:agent`, `[@Smith2020]`.
+````
+
+:::
+`````
+
+Nothing in a code block is read as Markdown. Its headings are not headings, `@box:` is not a reference, and a `:::` line does not close the box. In the preview, long lines wrap inside the box, keeping their spacing, rather than scrolling. A long box may run across pages in the PDF.
+
+**Problems the status bar counts as box warnings:**
+
+- two boxes with the same label (references go to the first);
+- a title numbered by hand with the wrong number;
+- a box with no closing `:::` line. The preview runs it to the end of the manuscript, keeping its content, but Pandoc would not read it as a box at all.
+
+**Nesting.** As in Pandoc, a fence with attributes opens a div and a bare `:::` closes the innermost open one. Use a longer fence for the outer div (`::::`) to make nesting easy to read. A box inside a box is numbered after the box that contains it.
+
+{download}`scientific-box-example.md <_static/scientific-box-example.md>` is a complete example, with an ordinary box and a long literal extract. Its bibliography is {download}`scientific-box-example.bib <_static/scientific-box-example.bib>`.
+
 ## Comments
 
 Text between `<!--` and `-->` is a comment:

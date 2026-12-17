@@ -64,6 +64,7 @@ The formatting buttons wrap the selected text, or add a prefix to the line:
 | ❞ (quote) | | `> ` at the start of the line |
 | `</>` (code) | | `` `text` `` |
 | ↗ (link) | | `[text](https://…)`; ManuMD asks for the address |
+| ▢ (box) | | Wraps the selected lines, or a placeholder, in a numbered [scientific box](markdown.md#scientific-boxes), and selects its title. {kbd}`Ctrl+Z` undoes it. |
 
 See [Markdown and equations](markdown.md) for everything the preview understands.
 
