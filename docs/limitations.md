@@ -24,7 +24,7 @@ ManuMD is an early prototype. These are the main things it doesn't do, or does d
 - **Simple citation style.** The preview uses a fixed author–year style. Journal styles (CSL) are applied by Pandoc.
 - **KaTeX, not LaTeX.** Most LaTeX math works, but not every package. Equations need an internet connection the first time.
 - **Front matter.** ManuMD reads the title, authors and affiliations (see [Authors and affiliations](authors.md)), the `bibliography:` field and a few pandoc-crossref settings, such as `figureTitle` and `figPrefix`. Other front matter, such as the abstract, is not shown in the preview, and front matter without a title, authors or affiliations is shown as text.
-- **Author metadata: the common cases.** The title block shows names, affiliations, ORCID iDs, corresponding authors, equal contributors, deceased authors and author notes, and the preview builds a CRediT contribution statement from the roles. There is no anonymised version for double-blind review yet. ManuMD reads the YAML that metadata usually uses, not every YAML feature; see [Supported YAML](authors.md#supported-yaml).
+- **Author metadata: the common cases.** The title block shows names, affiliations, ORCID iDs, corresponding authors, equal contributors, deceased authors and author notes, and the preview builds a CRediT contribution statement from the roles. The anonymised view hides only the front matter's metadata; it does not find names in the text, figures or links. See [Anonymised view](authors.md#anonymised-view-for-double-blind-review). ManuMD reads the YAML that metadata usually uses, not every YAML feature; see [Supported YAML](authors.md#supported-yaml).
 
 ## PDF export
 
