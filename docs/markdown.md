@@ -85,7 +85,7 @@ Attributes after a link, such as `[text](https://example.org){.external}`, are h
 :::
 ```
 
-**YAML front matter.** A block between `---` lines at the very top of the file holds the title, authors and Pandoc settings. The preview shows it as text. ManuMD reads the `bibliography:` field (see [Citations](citations.md#bibliography-from-github)) and the pandoc-crossref settings listed under [Cross-references](#cross-references).
+**YAML front matter.** A block between `---` lines at the very top of the file holds the title, authors and Pandoc settings. When it has a title, authors or affiliations, the preview shows them as a title block, with the YAML itself folded away under **YAML front matter** (see [Authors and affiliations](authors.md)); otherwise it shows the front matter as text. ManuMD also reads the `bibliography:` field (see [Citations](citations.md#bibliography-from-github)) and the pandoc-crossref settings listed under [Cross-references](#cross-references).
 
 ```yaml
 ---

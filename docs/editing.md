@@ -34,7 +34,7 @@ In Split view:
 
 In Preview view you can change the text without reading Markdown source for the whole paper.
 
-1. **Double-click** a paragraph, heading, list item, table row, quote, equation, code block or the front matter. Or, with the keyboard, move focus to the preview and press {kbd}`Enter` to edit the first block visible at the top of the view.
+1. **Double-click** a paragraph, heading, list item, table row, quote, equation, code block, the front matter or the title block made from it. Or, with the keyboard, move focus to the preview and press {kbd}`Enter` to edit the first block visible at the top of the view.
 2. A small editor opens in place, showing exactly the Markdown that block was made from.
 3. Make your change, then:
    - press {kbd}`Ctrl+Enter` ({kbd}`⌘+Enter` on a Mac), click **Apply**, or click elsewhere to apply it; or

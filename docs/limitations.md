@@ -23,13 +23,14 @@ ManuMD is an early prototype. These are the main things it doesn't do, or does d
 - **In-text citations.** Only bracketed citations, such as `[@Smith2024]`, are formatted. An in-text citation such as `@Smith2024` is shown as text. (`@fig:1` and the other cross-references are formatted.)
 - **Simple citation style.** The preview uses a fixed author–year style. Journal styles (CSL) are applied by Pandoc.
 - **KaTeX, not LaTeX.** Most LaTeX math works, but not every package. Equations need an internet connection the first time.
-- **Front matter as text.** The YAML front matter is shown as text. ManuMD reads only its `bibliography:` field and a few pandoc-crossref settings, such as `figureTitle` and `figPrefix`.
+- **Front matter.** ManuMD reads the title, authors and affiliations (see [Authors and affiliations](authors.md)), the `bibliography:` field and a few pandoc-crossref settings, such as `figureTitle` and `figPrefix`. Other front matter, such as the abstract, is not shown in the preview, and front matter without a title, authors or affiliations is shown as text.
+- **Author metadata: the common cases.** The title block shows names, affiliations, ORCID iDs and corresponding authors. Contributor roles, equal-contribution notes, present addresses and an anonymised version for double-blind review are not shown yet. ManuMD reads the YAML that metadata usually uses, not every YAML feature; see [Supported YAML](authors.md#supported-yaml).
 
 ## PDF export
 
 - **Through the print dialog.** **Export PDF** opens the browser's print dialog. Choose to save as a PDF there; ManuMD can't download a PDF directly.
 - **The preview's style.** The PDF uses the preview's fixed author–year citation style and layout, not a journal template. There is no Word (.docx) export. Use Pandoc for both.
-- **No title block.** The YAML front matter is left out, so a title or authors given only there don't appear.
+- **A simple title block.** The title, authors and affiliations from the front matter are printed as the preview shows them; the rest of the front matter is left out.
 
 ## Other
 

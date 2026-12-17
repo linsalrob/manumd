@@ -42,7 +42,7 @@ This draft lives only in this browser on this computer. Nobody else can see it, 
 
 Collaborators who don't use Markdown usually want a PDF. Click **Export PDF** in the top bar (or press {kbd}`Ctrl+P`, {kbd}`⌘+P` on a Mac). ManuMD opens the browser's print dialog with just the rendered manuscript: the editor, panels and toolbars are left out, whichever view you are in. Choose **Save as PDF** (in some browsers, **Microsoft Print to PDF** or the **PDF** menu) as the printer.
 
-The PDF looks like the preview: citations in the preview's author–year style, the reference list, numbered figures and tables, and typeset equations. The YAML front matter is left out. Page size and margins come from the print dialog. For a journal-formatted PDF or Word file, convert the Markdown with Pandoc.
+The PDF looks like the preview: citations in the preview's author–year style, the reference list, numbered figures and tables, and typeset equations. A title block made from the front matter's title, authors and affiliations is printed; the rest of the front matter is left out. Page size and margins come from the print dialog. For a journal-formatted PDF or Word file, convert the Markdown with Pandoc.
 
 ## Add citations
 
