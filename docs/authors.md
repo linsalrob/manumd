@@ -73,7 +73,7 @@ If the manuscript's first heading is the same as the `title` (as in `# Example r
 
 Any other field, such as `url` or `acknowledgements`, is kept in the file as written and passed on to Quarto or Pandoc, but not shown in the preview.
 
-**Affiliations.** The top-level `affiliations` list holds affiliations shared between authors. Each has an `id`, which authors refer to with `ref`, and any of `name`, `department`, `group`, `address`, `city`, `state` (or `region`), `postal-code` and `country`. The preview joins them in that order.
+**Affiliations.** The top-level `affiliations` list holds affiliations shared between authors. Each has an `id`, which authors refer to with `ref`, and any of `name`, `department`, `group`, `address`, `city`, `state` (or `region`), `postal-code` and `country`. The preview joins them in that order. The institution's name goes in `name`. These are Quarto's keys: Quarto leaves any other key out of the title block, so ManuMD shows it neither, but keeps it in the Markdown and lists it among the metadata warnings, suggesting the right key for common ones, such as `institution` (use `name`) or `zip` (use `postal-code`).
 
 ManuMD treats two affiliations as the same only when they have the same `id`, or when they are written in place with exactly the same text. It never merges affiliations because their names look alike: two spellings of a university are two affiliations until you give them one `id`.
 
