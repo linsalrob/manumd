@@ -33,6 +33,9 @@ identifiers:
   - type: doi
     value: 10.5281/zenodo.25322183
     description: "ManuMD v0.1.0."
+  - type: doi
+    value: 10.5281/zenodo.25330637
+    description: "ManuMD v0.2.0."
 keywords:
   - Markdown
   - scientific writing
