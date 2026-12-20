@@ -9,7 +9,7 @@
 | The same message, for an organisation's repository | The token's **Resource owner** must be the organisation, and the organisation may need to approve the token. |
 | "Not found" | Check the repository, branch and path. GitHub also reports a private repository as not found when the token can't see it, or when there's no token. |
 | "uses single sign-on" | On GitHub's token page, choose **Configure SSO** and authorise the token for the organisation. |
-| "is a protected branch" | The branch doesn't accept direct commits. Save to another branch and open a pull request. |
+| "GitHub's rules for … don't allow this commit" | The branch is protected, or a repository rule requires pull requests. Type a new branch name under **Branch** and save again: ManuMD creates the branch. Then open a pull request. See [Protected branches and repository rules](github.md#protected-branches-and-repository-rules). |
 | "rate limit was reached" | Wait a few minutes. Enter a token if you haven't: the limit without one is much lower. |
 | "The file changed on GitHub since you loaded it" | **Save draft** to download your version, **Load file** again, and redo your edits. Or, to keep your version, tick **Overwrite the file on GitHub** and save again. See [When someone else changed the file](github.md#when-someone-else-changed-the-file). |
 | "A GitHub token with Contents: write access is required to commit" | Paste a token into the dialog. In a new tab, you need to paste it again. |

@@ -114,9 +114,15 @@ If your version should replace theirs, tick **Overwrite the file on GitHub, even
 
 If you change the repository, branch or path to one you didn't load, ManuMD checks whether that file exists. If it does, ManuMD asks before replacing it. If it doesn't, the commit creates it.
 
-### Protected branches
+If the branch doesn't exist, ManuMD asks whether to create it, from the branch you loaded (or, if you didn't load a file from that repository, from its default branch), and then commits there. When the file comes from the branch you loaded, ManuMD still checks that it hasn't changed since you loaded it. Later saves go to the new branch.
 
-Some repositories don't allow direct commits to their main branch. ManuMD then explains that the branch is protected. Save to another branch instead, then open a pull request on GitHub.
+### Protected branches and repository rules
+
+Some repositories don't allow direct commits to their main branch, through branch protection or a repository rule such as "Changes must be made through a pull request". ManuMD then shows GitHub's rule. This isn't a conflict, so ticking **Overwrite the file on GitHub** doesn't help. Instead:
+
+1. Type a new branch name under **Branch**, such as `manumd-edits`, and click **Save commit**.
+2. Agree to create the branch. ManuMD commits your draft there.
+3. On GitHub, open a pull request from that branch.
 
 ## Your token in ManuMD
 
