@@ -1148,6 +1148,27 @@ function authorName(v) {
   return yamlText(name).trim();
 }
 
+// Quarto's affiliation keys (its authors.lua and the Authors & Affiliations
+// schema). Quarto moves any other key into template metadata, where the
+// title block never shows it, so ManuMD leaves such keys out too, and warns
+// (issue #53). Common names for the same things point to the right key.
+const AFF_KEYS = new Set(['id', 'number', 'name', 'department', 'group', 'address', 'city', 'region', 'state', 'country', 'postal-code', 'url', 'affiliation-url', 'isni', 'ringgold', 'ror']);
+const AFF_KEY_HINTS = {
+  institution: 'name', organization: 'name', organisation: 'name', university: 'name', institute: 'name', affiliation: 'name',
+  zip: 'postal-code', 'zip-code': 'postal-code', zipcode: 'postal-code', postcode: 'postal-code', postal_code: 'postal-code', postalcode: 'postal-code',
+  province: 'region', county: 'region', street: 'address', dept: 'department', division: 'department', lab: 'group', laboratory: 'group'
+};
+
+function affiliationKeyWarnings(a, where, warn) {
+  if (!(a instanceof Map)) return;
+  for (const k of a.keys()) {
+    if (AFF_KEYS.has(k) || k === 'ref') continue;
+    const hint = AFF_KEY_HINTS[k.toLowerCase()];
+    const what = hint === 'name' ? "the institution's name" : 'it';
+    warn(`${where}: Quarto doesn't use the key ${k}, so ManuMD doesn't show it either; ${hint ? `put ${what} in ${hint}` : `use one of name, department, group, address, city, state, postal-code, country or url`}.`);
+  }
+}
+
 function affiliationText(a) {
   if (!(a instanceof Map)) return yamlText(a).trim();
   return ['department', 'group', 'name', 'address', 'city', a.has('region') ? 'region' : 'state', 'postal-code', 'country']
@@ -1195,6 +1216,7 @@ function manuscriptMetadata(md) {
   shared.forEach((a, n) => {
     const id = yamlText(mapGet(a, 'id')).trim();
     if (a instanceof Map && !id) warn(`Affiliation ${n + 1} (${affiliationText(a) || 'unnamed'}) has no id, so authors cannot refer to it.`);
+    affiliationKeyWarnings(a, `Affiliation ${id || n + 1}`, warn);
     if (id) define(id, a, 'under affiliations');
   });
 
@@ -1253,6 +1275,7 @@ function manuscriptMetadata(md) {
         aff = byId.get(ref);
       } else if (af instanceof Map) {
         const id = yamlText(af.get('id')).trim();
+        affiliationKeyWarnings(af, `${label}'s affiliation ${id || affiliationText(af) || '(unnamed)'}`, warn);
         key = id ? 'id:' + id : 'text:' + affiliationText(af);
         aff = af;
       } else if (yamlText(af).trim()) {
