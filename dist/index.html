@@ -3558,7 +3558,8 @@ async function githubFile(m, save) {
           // The new branch holds the loaded branch's file: commit against the
           // version that was loaded, so a newer one there is still caught.
           if (github && github.repo === repo && github.path === path && github.branch === base) sha = github.sha;
-        } else if (!has.ok) {
+        } else if (!has.ok && has.status !== 409) {
+          // 409 is an empty repository: the commit below makes its first commit.
           throw Error(`Could not check the branch ${branch}. ${await explain(has, false)}`);
         }
       }
@@ -3569,7 +3570,7 @@ async function githubFile(m, save) {
         if (existing.ok) {
           sha = (await existing.json()).sha;
           if (!confirm(`${path} already exists on ${branch}. Replace its contents with this draft?`)) return;
-        } else if (existing.status !== 404) {
+        } else if (existing.status !== 404 && existing.status !== 409) { // 409: an empty repository
           throw Error(`Could not check whether ${path} exists. ${await explain(existing, false)}`);
         }
       }
