@@ -128,6 +128,8 @@ a { color:#087eb5 }
 .field { margin:12px 0 }
 .field label { display:block; font-size:11px; font-weight:750; color:#4f6675; margin-bottom:5px }
 .field input { width:100%; border:1px solid #cbd7df; border-radius:7px; padding:9px 10px }
+.field label.check { display:flex; align-items:center; gap:8px; font-size:12px; font-weight:650; color:#354e5d }
+.field label.check input { width:auto; margin:0; padding:0 }
 .recent-row { display:flex; gap:8px; align-items:center }
 .recent-row select { flex:1; min-width:0; border:1px solid #cbd7df; border-radius:7px; padding:8px 10px; background:#fff; color:inherit; font:inherit }
 .field small { display:block; color:#82929d; font-size:10px; margin-top:4px }
@@ -3248,6 +3250,7 @@ function githubDialog() {
     <div class="field"><label for="ghImages">Images folder</label><input id="ghImages" placeholder="images" autocomplete="off"><small>Relative to the Markdown file. Images in this folder are downloaded when you load the file and cached in this browser; later loads only download images that have changed. Leave empty to skip images.</small></div>
     <div class="field"><label for="ghBib">BibTeX file</label><input id="ghBib" placeholder="references.bib" autocomplete="off"><small>Relative to the Markdown file, and loaded with it to format citations and build the reference list. If the Markdown's YAML front matter names a <code>bibliography</code>, as Pandoc uses, that file is loaded instead. Leave empty to keep the bibliography you imported. ManuMD never commits it.</small></div>
     <div class="field"><label for="ghToken">GitHub token</label><input id="ghToken" type="password" autocomplete="off" placeholder="github_pat_…"><small>For public files, a token is optional for reading. Saving a commit requires write access. Only the Markdown file is committed — image files are not uploaded.</small></div>
+    <div class="field"><label class="check"><input type="checkbox" id="ghOverwrite"> Overwrite the file on GitHub, even if it changed since I loaded it</label><small>Normally ManuMD refuses to save over a newer version, such as a co-author's commit. Tick this to replace it with your draft. The version you replace stays in the repository's history.</small></div>
     <p class="dialog-error hidden" id="ghError" role="alert"></p>
     <div class="modal-actions"><button class="button" id="ghForget">Forget token</button><button class="button" id="ghCancel">Cancel</button><button class="button primary" id="ghLoad">Load file</button><button class="button" id="ghSave">Save commit</button></div>`);
   m.querySelector('#ghRepo').value = github ? github.repo : '';
@@ -3483,6 +3486,7 @@ async function githubFile(m, save) {
   const imagesFolder = m.querySelector('#ghImages').value.trim().replace(/^\.\/|^\/+|\/+$/g, '');
   const bibFile = m.querySelector('#ghBib').value.trim();
   const token = m.querySelector('#ghToken').value.trim();
+  const overwrite = m.querySelector('#ghOverwrite').checked;
   if (!/^[A-Za-z0-9-]+\/[A-Za-z0-9._-]+$/.test(repo) || /(^|\/)\.\.?$/.test(repo)) { notify('Enter the repository as owner/repository'); return; }
   if (!path || path.split('/').some(p => !p || p === '.' || p === '..')) { notify('Enter the path of a file in the repository, e.g. paper/manuscript.md'); return; }
   if (imagesFolder && imagesFolder.split('/').some(p => !p || p === '.' || p === '..')) { notify('Enter the images folder relative to the Markdown file, e.g. images'); return; }
@@ -3521,10 +3525,26 @@ async function githubFile(m, save) {
       if (message === null) return;
       const sent = source.value; // the draft may change while the commit is in flight
       const payload = { message: message || `Edit ${path} with ManuMD`, content: encodeBase64Utf8(sent), branch, ...(sha ? { sha } : {}) };
-      const resp = await fetch(fileUrl, { method: 'PUT', headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-      const data = await resp.json().catch(() => ({}));
-      if (resp.status === 409 || (resp.status === 422 && /sha/i.test(data.message || ''))) {
-        throw Error('The file changed on GitHub since you loaded it. Download your draft, then load the file again and reapply your edits.');
+      const put = body => fetch(fileUrl, { method: 'PUT', headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const conflict = (r, d) => r.status === 409 || (r.status === 422 && /sha/i.test(d.message || ''));
+      let resp = await put(payload);
+      let data = await resp.json().catch(() => ({}));
+      let replaced = false;
+      if (conflict(resp, data) && overwrite) {
+        // Issue #55: commit on top of the newer version, which stays in the
+        // history. If the file was deleted meanwhile, the commit recreates it.
+        const latest = await fetch(`${fileUrl}?ref=${encodeURIComponent(branch)}`, { headers, cache: 'no-store' });
+        if (latest.ok) payload.sha = (await latest.json()).sha;
+        else if (latest.status === 404) delete payload.sha;
+        else throw Error(`Could not read the latest version of ${path} to overwrite it. ${await explain(latest, false)}`);
+        resp = await put(payload);
+        data = await resp.json().catch(() => ({}));
+        replaced = true;
+      }
+      if (conflict(resp, data)) {
+        throw Error(replaced
+          ? 'The file changed on GitHub again while ManuMD was overwriting it. Try again.'
+          : 'The file changed on GitHub since you loaded it. Download your draft, then load the file again and reapply your edits. Or tick "Overwrite the file on GitHub" to replace that version with your draft; it stays in the history.');
       }
       if (!resp.ok) throw Error(githubError(resp.status, data, { repo, branch, write: true, hasToken: true }));
       const previous = github;
@@ -3541,7 +3561,7 @@ async function githubFile(m, save) {
       }
       closeModal(true);
       $('saveState').textContent = '· committed to GitHub';
-      notify('Commit saved to GitHub');
+      notify(replaced ? 'Commit saved to GitHub, over a newer version; that version is still in the history' : 'Commit saved to GitHub');
     } else {
       if (!confirmReplaceDraft()) return;
       const resp = await fetch(`${fileUrl}?ref=${encodeURIComponent(branch)}`, { headers });

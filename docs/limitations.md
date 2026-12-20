@@ -12,7 +12,7 @@ ManuMD is an early prototype. These are the main things it doesn't do, or does d
 
 - **Only the Markdown file is committed.** ManuMD never commits images or the bibliography. Add or change those on GitHub directly.
 - **No pull requests from ManuMD.** Open them on GitHub. See [Editing a paper with co-authors](collaborating.md).
-- **No merging.** If the file changed on GitHub since you loaded it, ManuMD refuses to save. Download your draft, load the new version and redo your edits.
+- **No merging.** If the file changed on GitHub since you loaded it, ManuMD refuses to save. Download your draft, load the new version and redo your edits, or tick **Overwrite the file on GitHub** to replace the newer version with your draft. The newer version stays in the history, but its changes are not merged into yours.
 - **Images folder: top level only.** Images in subfolders of the images folder are not downloaded, and images over 25 MB are skipped.
 - **Token per tab.** The token is cleared when you close the tab. Paste it again in a new tab.
 

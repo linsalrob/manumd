@@ -108,6 +108,8 @@ ManuMD commits against the version of the file you loaded. If the file has chang
 2. Click **↗ GitHub**, then **Load file**, to load the latest version.
 3. Make your edits again. Your downloaded file shows what they were.
 
+If your version should replace theirs, tick **Overwrite the file on GitHub, even if it changed since I loaded it** in the GitHub dialog, then click **Save commit**. ManuMD commits your draft on top of the newer version, so that version isn't lost: it stays in the repository's history, and `git log` or the file's **History** on GitHub shows it. Any changes it made that your draft lacks are undone by your commit. The box is unticked each time the dialog opens.
+
 ### Saving to a different file or branch
 
 If you change the repository, branch or path to one you didn't load, ManuMD checks whether that file exists. If it does, ManuMD asks before replacing it. If it doesn't, the commit creates it.

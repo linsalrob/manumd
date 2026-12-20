@@ -11,7 +11,7 @@
 | "uses single sign-on" | On GitHub's token page, choose **Configure SSO** and authorise the token for the organisation. |
 | "is a protected branch" | The branch doesn't accept direct commits. Save to another branch and open a pull request. |
 | "rate limit was reached" | Wait a few minutes. Enter a token if you haven't: the limit without one is much lower. |
-| "The file changed on GitHub since you loaded it" | **Save draft** to download your version, **Load file** again, and redo your edits. See [When someone else changed the file](github.md#when-someone-else-changed-the-file). |
+| "The file changed on GitHub since you loaded it" | **Save draft** to download your version, **Load file** again, and redo your edits. Or, to keep your version, tick **Overwrite the file on GitHub** and save again. See [When someone else changed the file](github.md#when-someone-else-changed-the-file). |
 | "A GitHub token with Contents: write access is required to commit" | Paste a token into the dialog. In a new tab, you need to paste it again. |
 | The token field is empty after opening a new tab | That's by design: the token is kept for one tab only. Paste it again. |
 | "Enter the repository as owner/repository" | Type the repository as `owner/name`, such as `linsalrob/manumd`. |
