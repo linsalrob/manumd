@@ -3491,7 +3491,9 @@ function githubError(status, body, { repo, branch, write, hasToken }) {
   const tokenSettings = `In the token's settings on GitHub, check that Repository access includes ${repo} and that the Contents permission is ${contents}.`;
   if (/rate limit/i.test(said)) return `GitHub's rate limit was reached. Wait a few minutes and try again${hasToken ? '' : ', or enter a token'}.`;
   if (/SAML|single sign-on/i.test(said)) return `The organisation that owns ${repo} uses single sign-on. On GitHub's token page, choose Configure SSO and authorise the token for that organisation.`;
-  if (/protected branch/i.test(said)) return `${branch} is a protected branch, so GitHub refused a direct commit (${said}). Commit to another branch and open a pull request, or ask a repository admin.`;
+  // Branch protection and repository rules (rulesets): GitHub answers 409 or
+  // 422, which must not be mistaken for an edit conflict (issue #55).
+  if (/protected branch|rule violation|repository rule/i.test(said)) return `GitHub's rules for ${repo} don't allow ${write ? `this commit to ${branch}` : 'this'} (${said.replace(/\s+/g, ' ').trim()}). Type a new branch name under Branch, such as manumd-edits, and save again: ManuMD creates the branch from the one you loaded, and you can then open a pull request on GitHub. Or ask a repository admin.`;
   if (status === 401) return 'GitHub did not accept the token. It may have expired, been revoked or been mistyped.';
   if (status === 403) {
     return `Your token cannot ${write ? 'write to' : 'read'} ${repo}. ${tokenSettings} If the repository belongs to an organisation, the token's resource owner must be that organisation, and the organisation may need to approve the token.`;
@@ -3533,6 +3535,34 @@ async function githubFile(m, save) {
     if (save) {
       if (!token) throw Error('A GitHub token with Contents: write access is required to commit.');
       let sha = sameFile ? github.sha : null;
+      let created = false;
+      if (!(github && github.repo === repo && github.branch === branch)) {
+        // A branch GitHub doesn't have yet: offer to create it (issue #55), from
+        // the branch loaded from this repository, or else its default branch.
+        const repoUrl = `https://api.github.com/repos/${repo}`;
+        const refUrl = b => `${repoUrl}/git/ref/heads/${b.split('/').map(encodeURIComponent).join('/')}`;
+        const has = await fetch(refUrl(branch), { headers, cache: 'no-store' });
+        if (has.status === 404) {
+          let base = github && github.repo === repo ? github.branch : '';
+          if (!base) {
+            const info = await fetch(repoUrl, { headers });
+            if (!info.ok) throw Error(await explain(info, false));
+            base = (await info.json()).default_branch;
+          }
+          if (!confirm(`The branch ${branch} doesn't exist in ${repo}. Create it from ${base} and commit there?`)) return;
+          const head = await fetch(refUrl(base), { headers, cache: 'no-store' });
+          if (!head.ok) throw Error(`Could not read the branch ${base}. ${await explain(head, false)}`);
+          const made = await fetch(`${repoUrl}/git/refs`, { method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify({ ref: `refs/heads/${branch}`, sha: (await head.json()).object.sha }) });
+          if (!made.ok) throw Error(`Could not create the branch ${branch}. ${await explain(made, true)}`);
+          created = true;
+          // The new branch holds the loaded branch's file: commit against the
+          // version that was loaded, so a newer one there is still caught.
+          if (github && github.repo === repo && github.path === path && github.branch === base) sha = github.sha;
+        } else if (!has.ok && has.status !== 409) {
+          // 409 is an empty repository: the commit below makes its first commit.
+          throw Error(`Could not check the branch ${branch}. ${await explain(has, false)}`);
+        }
+      }
       if (!sha) {
         // Not loaded from GitHub in this tab: check whether the file exists so
         // we never overwrite it without asking.
@@ -3540,7 +3570,7 @@ async function githubFile(m, save) {
         if (existing.ok) {
           sha = (await existing.json()).sha;
           if (!confirm(`${path} already exists on ${branch}. Replace its contents with this draft?`)) return;
-        } else if (existing.status !== 404) {
+        } else if (existing.status !== 404 && existing.status !== 409) { // 409: an empty repository
           throw Error(`Could not check whether ${path} exists. ${await explain(existing, false)}`);
         }
       }
@@ -3549,7 +3579,9 @@ async function githubFile(m, save) {
       const sent = source.value; // the draft may change while the commit is in flight
       const payload = { message: message || `Edit ${path} with ManuMD`, content: encodeBase64Utf8(sent), branch, ...(sha ? { sha } : {}) };
       const put = body => fetch(fileUrl, { method: 'PUT', headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-      const conflict = (r, d) => r.status === 409 || (r.status === 422 && /sha/i.test(d.message || ''));
+      // Only a mismatched sha is an edit conflict; a 409 from branch
+      // protection or repository rules is not (issue #55).
+      const conflict = (r, d) => !/protected branch|rule violation|repository rule/i.test(d.message || '') && (r.status === 409 || (r.status === 422 && /sha/i.test(d.message || '')));
       let resp = await put(payload);
       let data = await resp.json().catch(() => ({}));
       let replaced = false;
@@ -3584,7 +3616,9 @@ async function githubFile(m, save) {
       }
       closeModal(true);
       $('saveState').textContent = '· committed to GitHub';
-      notify(replaced ? 'Commit saved to GitHub, over a newer version; that version is still in the history' : 'Commit saved to GitHub');
+      notify(replaced ? 'Commit saved to GitHub, over a newer version; that version is still in the history'
+        : created ? `Commit saved to the new branch ${branch}; open a pull request on GitHub to merge it`
+        : 'Commit saved to GitHub');
     } else {
       if (!confirmReplaceDraft()) return;
       const resp = await fetch(`${fileUrl}?ref=${encodeURIComponent(branch)}`, { headers });
